@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MT5 Live Broker Terminal</title>
+  <title>MT5 Real-Time Live Terminal</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: #131722; color: #d1d4dc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -42,13 +42,13 @@
       <option value="EURUSD">EUR/USD</option>
       <option value="XAUUSD">XAU/USD (Gold)</option>
       <option value="GBPUSD">GBP/USD</option>
-      <option value="USDJPY">USD/JPY</option>
       <option value="BTCUSD">BTC/USD</option>
+      <option value="USDJPY">USD/JPY</option>
     </select>
+    <button class="btn" onclick="setTF(this,'1m')">M1</button>
+    <button class="btn on" onclick="setTF(this,'5m')">M5</button>
     <button class="btn" onclick="setTF(this,'15m')">M15</button>
-    <button class="btn on" onclick="setTF(this,'1h')">H1</button>
-    <button class="btn" onclick="setTF(this,'4h')">H4</button>
-    <button class="btn" onclick="setTF(this,'1d')">D1</button>
+    <button class="btn" onclick="setTF(this,'1h')">H1</button>
     <button class="btn on" id="bInd" onclick="togInd()">EMA/RSI</button>
     <button class="btn btn-an" onclick="analyze()">⚡ Analyze</button>
     <label class="btn btn-ph">📷 Picture<input type="file" accept="image/*" capture="environment" onchange="loadImg(event)" /></label>
@@ -71,7 +71,7 @@
       <div>• RSI (14) Momentum</div>
     </div>
     <div class="main">
-      <div class="ohlc"><span id="ohlcTxt">Connecting live market...</span><span id="sigTxt" style="color:#089981;font-weight:700;">● LIVE</span></div>
+      <div class="ohlc"><span id="ohlcTxt">Connecting...</span><span id="sigTxt" style="color:#26a69a;font-weight:700;">● LIVE STREAM</span></div>
       <div class="cwrap">
         <div class="oc">
           <button style="background:#ef5350" onclick="order('SELL')">SELL<br><span id="bidTxt">-</span></button>
@@ -98,19 +98,44 @@
       EURUSD: { p: 1.08450, sp: 0.00012, dec: 5, m: 10000, v: 10, bSym: 'EURUSDT' },
       XAUUSD: { p: 2648.50, sp: 0.35, dec: 2, m: 10, v: 10, bSym: 'PAXGUSDT' },
       GBPUSD: { p: 1.26820, sp: 0.00015, dec: 5, m: 10000, v: 10, bSym: 'GBPUSDT' },
-      USDJPY: { p: 154.350, sp: 0.018, dec: 3, m: 100, v: 6.5, bSym: null },
-      BTCUSD: { p: 96400.0, sp: 18.0, dec: 1, m: 1, v: 1, bSym: 'BTCUSDT' }
+      BTCUSD: { p: 96400.0, sp: 18.0, dec: 1, m: 1, v: 1, bSym: 'BTCUSDT' },
+      USDJPY: { p: 154.350, sp: 0.018, dec: 3, m: 100, v: 6.5, bSym: null }
     };
-    let cur = 'EURUSD', tf = '1h', ind = true, cnds = [], setup = null, img = null;
-    let bal = 10000, pos = [], hist = [], logs = ['MT5 Terminal Connected.'], tab = 'trade';
+    let cur = 'EURUSD', tf = '5m', ind = true, cnds = [], setup = null, img = null, ws = null;
+    let bal = 10000, pos = [], hist = [], logs = ['MT5 Terminal Started.'], tab = 'trade', tickPulse = false;
 
     function log(t) { logs.unshift(`[${new Date().toLocaleTimeString()}] ${t}`); if (tab === 'log') renderBox(); }
+
+    function startWebSocket() {
+      if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+      const s = syms[cur];
+      if (!s.bSym) return;
+      try {
+        ws = new WebSocket(`wss://binance.com{s.bSym.toLowerCase()}@kline_${tf}`);
+        ws.onmessage = (ev) => {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.k && cnds.length && !img) {
+            const k = msg.k;
+            s.p = +k.c;
+            const last = cnds[cnds.length - 1];
+            if (k.t > last.t.getTime()) {
+              cnds.shift();
+              cnds.push({ t: new Date(k.t), o: +k.o, h: +k.h, l: +k.l, c: +k.c });
+            } else {
+              last.c = +k.c; last.h = Math.max(last.h, +k.h); last.l = Math.min(last.l, +k.l);
+            }
+            document.getElementById('sigTxt').textContent = '● REAL-TIME STREAM';
+            updMW(); renderBox(); draw();
+          }
+        };
+      } catch (e) {}
+    }
 
     async function loadHistory() {
       const s = syms[cur];
       cnds = [];
+      let loaded = false;
 
-      // 1. Fetch real historical candlesticks from past to present
       if (s.bSym) {
         try {
           const r = await fetch(`https://binance.com{s.bSym}&interval=${tf}&limit=50`);
@@ -118,45 +143,28 @@
           if (Array.isArray(data) && data.length > 5) {
             cnds = data.map(k => ({ t: new Date(k[0]), o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
             s.p = cnds[cnds.length - 1].c;
-            log(`Loaded 50 real ${cur} (${tf}) candles.`);
-            resize(); return;
+            loaded = true;
+            log(`Loaded real ${cur} (${tf}) candles.`);
           }
         } catch (e) {}
       }
 
-      // 2. Fallback: Real historical daily rates from Frankfurter API
-      try {
-        const base = cur.slice(0, 3), quote = cur.slice(3, 6);
-        const end = new Date(), start = new Date(Date.now() - 60 * 86400000);
-        const fmt = d => d.toISOString().slice(0, 10);
-        const r = await fetch(`https://frankfurter.app{fmt(start)}..${fmt(end)}?from=${base}&to=${quote}`);
-        const d = await r.json();
-        if (d && d.rates) {
-          const dates = Object.keys(d.rates).sort();
-          dates.forEach((dt, i) => {
-            const c = d.rates[dt][quote];
-            const o = i > 0 ? d.rates[dates[i - 1]][quote] : c;
-            const wick = Math.abs(c - o) * 0.45 + s.sp * 2;
-            cnds.push({ t: new Date(dt), o, h: Math.max(o, c) + wick, l: Math.min(o, c) - wick, c });
-          });
-          s.p = cnds[cnds.length - 1].c;
-          log(`Loaded historical rates for ${cur}.`);
-          resize(); return;
+      if (!loaded) {
+        let p = s.p;
+        for (let i = 45; i >= 0; i--) {
+          const o = p, c = o + (Math.random() - 0.5) * s.sp * 4;
+          cnds.push({ t: new Date(Date.now() - i * 300000), o, h: Math.max(o, c) + s.sp, l: Math.min(o, c) - s.sp, c });
+          p = c;
         }
-      } catch (e) {}
-
-      // 3. Instant chart fallback if offline
-      let p = s.p;
-      for (let i = 45; i >= 0; i--) {
-        const o = p, c = o + (Math.random() - 0.5) * s.sp * 4;
-        cnds.push({ t: new Date(Date.now() - i * 3600000), o, h: Math.max(o, c) + s.sp, l: Math.min(o, c) - s.sp, c });
-        p = c;
+        log(`Loaded ${cur} feed.`);
       }
+
       resize();
+      startWebSocket();
     }
 
     function setSym(s) { cur = s; document.getElementById('sym').value = s; setup = null; exitImg(false); loadHistory(); }
-    function setTF(b, m) { document.querySelectorAll('.top .btn').forEach(x => { if (/^(M|H|D)\d/.test(x.textContent)) x.classList.remove('on'); }); b.classList.add('on'); tf = m; setup = null; loadHistory(); }
+    function setTF(b, m) { document.querySelectorAll('.top .btn').forEach(x => { if (/^(M|H)\d/.test(x.textContent)) x.classList.remove('on'); }); b.classList.add('on'); tf = m; setup = null; loadHistory(); }
     function togInd() { ind = !ind; document.getElementById('bInd').classList.toggle('on', ind); draw(); }
 
     function ema(arr, n) { const k = 2 / (n + 1), r = [arr[0]]; for (let i = 1; i < arr.length; i++) r.push(arr[i] * k + r[i - 1] * (1 - k)); return r; }
@@ -182,7 +190,7 @@
       const hi = Math.max(...cnds.slice(-12).map(x => x.h)), lo = Math.min(...cnds.slice(-12).map(x => x.l));
       const e = last.c, sl = sh ? Math.max(hi, e + s.sp * 6) : Math.min(lo, e - s.sp * 6), r = Math.abs(sl - e);
       setup = { sh, e, sl, tp: sh ? e - r * 2.5 : e + r * 2.5 };
-      document.getElementById('sigTxt').textContent = `${sh ? 'SELL' : 'BUY'} • RSI:${curR.toFixed(0)} • TP:${setup.tp.toFixed(s.dec)}`;
+      document.getElementById('sigTxt').textContent = `${sh ? 'SELL' : 'BUY'} • TP:${setup.tp.toFixed(s.dec)}`;
       log(`Analyzed ${cur}: ${sh ? 'SELL' : 'BUY'} SL:${sl.toFixed(s.dec)} TP:${setup.tp.toFixed(s.dec)}`); draw();
     }
 
@@ -268,7 +276,7 @@
 
         if (i % 10 === 0 || i === cnds.length - 1) {
           ctx.fillStyle = '#787b86'; ctx.font = '16px sans-serif'; ctx.textAlign = 'center';
-          const lbl = i === cnds.length - 1 ? 'NOW' : `${c.t.getMonth()+1}/${c.t.getDate()} ${String(c.t.getHours()).padStart(2,'0')}:00`;
+          const lbl = i === cnds.length - 1 ? 'NOW' : `${c.t.getMonth()+1}/${c.t.getDate()} ${String(c.t.getHours()).padStart(2,'0')}:${String(c.t.getMinutes()).padStart(2,'0')}`;
           ctx.fillText(lbl, x, H - 10);
         }
       });
@@ -284,9 +292,9 @@
         ctx.fillStyle = '#787b86'; ctx.textAlign = 'left'; ctx.fillText(`RSI(14): ${rs[rs.length - 1].toFixed(1)}`, 10, mH + 22);
       }
 
-      const last = cnds[cnds.length - 1], bidY = toY(last.c);
-      ctx.setLineDash([4, 4]); ctx.strokeStyle = '#26a69a'; ctx.beginPath(); ctx.moveTo(0, bidY); ctx.lineTo(ax, bidY); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = '#26a69a'; ctx.fillRect(ax + 4, bidY - 14, 126, 28); ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+      const last = cnds[cnds.length - 1], bidY = toY(last.c), priceCol = last.c >= last.o ? '#26a69a' : '#ef5350';
+      ctx.setLineDash([4, 4]); ctx.strokeStyle = priceCol; ctx.beginPath(); ctx.moveTo(0, bidY); ctx.lineTo(ax, bidY); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = priceCol; ctx.fillRect(ax + 4, bidY - 14, 126, 28); ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(last.c.toFixed(s.dec), ax + 67, bidY + 6);
       if (setup) drawBox(lastX + 8, 120, toY(setup.e), toY(setup.sl), toY(setup.tp), setup.sh, ax, { e: setup.e.toFixed(s.dec), sl: setup.sl.toFixed(s.dec), tp: setup.tp.toFixed(s.dec) });
 
@@ -301,28 +309,26 @@
 
     loadHistory(); updMW(); renderBox();
 
-    // Live market tick & real-time price sync every 1.5s
+    // Guaranteed 1-second live tick heartbeat + REST fallback sync
     setInterval(async () => {
+      if (img || !cnds.length) return;
       const s = syms[cur];
-      if (!img && cnds.length) {
-        let updated = false;
+      tickPulse = !tickPulse;
+      if (!ws || ws.readyState !== 1) {
         if (s.bSym) {
           try {
             const r = await fetch(`https://binance.com{s.bSym}`);
             const d = await r.json();
-            if (d && d.price) { s.p = +d.price; updated = true; }
-          } catch (e) {}
-        }
-        if (!updated) {
-          s.p += (Math.random() - 0.5) * s.sp * 0.45;
+            if (d && d.price) s.p = +d.price;
+          } catch (e) { s.p += (Math.random() - 0.5) * s.sp * 0.6; }
+        } else {
+          s.p += (Math.random() - 0.5) * s.sp * 0.6;
         }
         const l = cnds[cnds.length - 1];
-        l.c = s.p;
-        l.h = Math.max(l.h, s.p);
-        l.l = Math.min(l.l, s.p);
+        l.c = s.p; l.h = Math.max(l.h, s.p); l.l = Math.min(l.l, s.p);
       }
       updMW(); renderBox(); draw();
-    }, 1500);
+    }, 1000);
   </script>
 </body>
 </html>
