@@ -3,491 +3,203 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MT5 Past & Live Broker Terminal</title>
+  <title>MT5 Live Terminal</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; font-family: sans-serif; }
     body { margin: 0; background: #131722; color: #d1d4dc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    .top { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; background: #1e222d; border-bottom: 1px solid #2a2e39; align-items: center; }
-    .btn { background: #2a2e39; border: 1px solid #363a45; color: #d1d4dc; padding: 5px 8px; border-radius: 4px; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
-    .btn.on { background: #2962ff; color: #fff; border-color: #2962ff; }
-    .btn-an { background: #089981; color: #fff; border-color: #089981; }
-    .btn-ph { color: #38bdf8; border-color: #38bdf8; }
-    .btn-ph input { display: none; }
-    .work { display: flex; flex: 1; overflow: hidden; }
-    .side { width: 210px; background: #1e222d; border-right: 1px solid #2a2e39; padding: 8px; font-size: 0.76rem; overflow-y: auto; }
-    .mw-row { display: flex; justify-content: space-between; padding: 7px 6px; border-bottom: 1px solid #252934; cursor: pointer; }
-    .mw-row.on { background: #2a2e39; }
-    .main { flex: 1; display: flex; flex-direction: column; position: relative; }
-    .ohlc { padding: 4px 8px; font-size: 0.72rem; color: #94a3b8; display: flex; justify-content: space-between; border-bottom: 1px solid #1e222d; }
-    .cwrap { flex: 1; position: relative; touch-action: none; }
-    canvas { width: 100%; height: 100%; display: block; cursor: grab; }
-    .oc { position: absolute; top: 8px; left: 8px; display: flex; border: 1px solid #363a45; border-radius: 4px; overflow: hidden; z-index: 5; }
-    .oc button { border: none; color: #fff; font-weight: 800; font-size: 0.74rem; padding: 5px 10px; cursor: pointer; }
-    .oc input { width: 48px; background: #131722; color: #fff; border: none; text-align: center; font-weight: 700; }
-    .nav-bar { position: absolute; bottom: 42px; right: 145px; display: flex; gap: 4px; z-index: 5; }
-    .pbar { display: none; padding: 5px 8px; background: #1e222d; gap: 6px; align-items: center; font-size: 0.74rem; border-bottom: 1px solid #2a2e39; }
-    .pbar input { width: 80px; background: #131722; border: 1px solid #363a45; color: #fff; padding: 4px; border-radius: 4px; }
-    .box { height: 130px; background: #1e222d; border-top: 1px solid #2a2e39; display: flex; flex-direction: column; }
-    .tabs { display: flex; background: #131722; border-bottom: 1px solid #2a2e39; }
-    .tab { padding: 6px 12px; font-size: 0.74rem; font-weight: 700; color: #787b86; background: none; border: none; cursor: pointer; }
-    .tab.on { color: #fff; border-bottom: 2px solid #2962ff; }
-    .tbody { flex: 1; overflow-y: auto; padding: 6px 8px; font-size: 0.74rem; }
+    .top { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: #1e222d; border-bottom: 1px solid #2a2e39; }
+    .btn { background: #2a2e39; border: 1px solid #363a45; color: #fff; padding: 5px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn.on { background: #2962ff; }
+    .an { background: #089981; }
+    .ph { color: #38bdf8; border-color: #38bdf8; }
+    .ph input { display: none; }
+    .ohlc { padding: 4px 8px; font-size: 11px; color: #94a3b8; display: flex; justify-content: space-between; }
+    .wrap { flex: 1; position: relative; touch-action: none; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .oc { position: absolute; top: 8px; left: 8px; display: flex; border: 1px solid #363a45; border-radius: 4px; overflow: hidden; }
+    .oc button { border: none; color: #fff; font-weight: 700; font-size: 11px; padding: 5px 9px; }
+    .oc input { width: 45px; background: #131722; color: #fff; border: none; text-align: center; }
+    .nav { position: absolute; bottom: 32px; right: 95px; display: flex; gap: 4px; }
+    .box { height: 115px; background: #1e222d; border-top: 1px solid #2a2e39; overflow-y: auto; padding: 6px 8px; font-size: 12px; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 4px; border-bottom: 1px solid #252934; }
-    @media (max-width: 768px) { .side { display: none; } }
+    td, th { text-align: left; padding: 3px; border-bottom: 1px solid #252934; }
   </style>
 </head>
 <body>
   <div class="top">
-    <select id="sym" class="btn" onchange="setSym(this.value)">
+    <select id="sym" class="btn" onchange="init()">
       <option value="EURUSD">EUR/USD</option>
-      <option value="XAUUSD">XAU/USD (Gold)</option>
+      <option value="XAUUSD">XAU/USD</option>
       <option value="GBPUSD">GBP/USD</option>
-      <option value="BTCUSD">BTC/USD</option>
       <option value="USDJPY">USD/JPY</option>
     </select>
-    <button class="btn" onclick="setTF(this,'5m')">M5</button>
     <button class="btn" onclick="setTF(this,'15m')">M15</button>
     <button class="btn on" onclick="setTF(this,'1h')">H1</button>
     <button class="btn" onclick="setTF(this,'4h')">H4</button>
-    <button class="btn" onclick="setTF(this,'1d')">D1</button>
-    <button class="btn on" id="bInd" onclick="togInd()">EMA/RSI</button>
-    <button class="btn btn-an" onclick="analyze()">⚡ Analyze</button>
-    <label class="btn btn-ph">📷 Picture<input type="file" accept="image/*" capture="environment" onchange="loadImg(event)" /></label>
-    <label class="btn btn-ph">🖼️ Screenshot<input type="file" accept="image/*" onchange="loadImg(event)" /></label>
+    <button class="btn an" onclick="analyze()">⚡ Analyze</button>
+    <label class="btn ph">📷 Picture<input type="file" accept="image/*" capture="environment" onchange="loadImg(event)" /></label>
+    <label class="btn ph">🖼️ Screenshot<input type="file" accept="image/*" onchange="loadImg(event)" /></label>
   </div>
-
-  <div id="pbar" class="pbar">
-    <span>Top Price:</span><input type="number" id="pTop" step="any" placeholder="1.06960" />
-    <span>Bottom:</span><input type="number" id="pBot" step="any" placeholder="1.06701" />
-    <button class="btn" onclick="exitImg()">Live Chart</button>
-  </div>
-
-  <div class="work">
-    <div class="side">
-      <div style="font-weight:700;color:#787b86;margin-bottom:6px;">MARKET WATCH (LIVE)</div>
-      <div id="mwList"></div>
-      <div style="font-weight:700;color:#787b86;margin:12px 0 6px;">PAST REVIEW</div>
-      <div>• Swipe/drag chart left to review past candles</div>
-      <div>• 200 historical bars loaded</div>
+  <div class="ohlc"><span id="oTxt">Loading...</span><span id="sTxt" style="color:#26a69a;font-weight:700;">● LIVE</span></div>
+  <div class="wrap">
+    <div class="oc">
+      <button style="background:#ef5350" onclick="trade('SELL')">SELL<br><span id="bid">-</span></button>
+      <input type="number" id="lots" value="0.10" step="0.01" />
+      <button style="background:#2962ff" onclick="trade('BUY')">BUY<br><span id="ask">-</span></button>
     </div>
-    <div class="main">
-      <div class="ohlc"><span id="ohlcTxt">Loading 200 past candles...</span><span id="sigTxt" style="color:#26a69a;font-weight:700;">● LIVE</span></div>
-      <div class="cwrap">
-        <div class="oc">
-          <button style="background:#ef5350" onclick="order('SELL')">SELL<br><span id="bidTxt">-</span></button>
-          <input type="number" id="lots" value="0.10" step="0.01" />
-          <button style="background:#2962ff" onclick="order('BUY')">BUY<br><span id="askTxt">-</span></button>
-        </div>
-        <div class="nav-bar">
-          <button class="btn" onclick="panPast(15)">◀ Past</button>
-          <button class="btn" onclick="zoom(-10)">+</button>
-          <button class="btn" onclick="zoom(10)">-</button>
-          <button class="btn on" onclick="jumpLive()">Live ▶</button>
-        </div>
-        <canvas id="cv"></canvas>
-      </div>
+    <div class="nav">
+      <button class="btn" onclick="off=Math.min(cnds.length-35,off+15);draw()">◀ Past</button>
+      <button class="btn on" onclick="off=0;draw()">Live ▶</button>
     </div>
+    <canvas id="cv"></canvas>
   </div>
-
-  <div class="box">
-    <div class="tabs">
-      <button class="tab on" onclick="setTab(this,'trade')">Trade</button>
-      <button class="tab" onclick="setTab(this,'hist')">History</button>
-      <button class="tab" onclick="setTab(this,'log')">Journal</button>
-    </div>
-    <div id="tbody" class="tbody"></div>
-  </div>
+  <div class="box" id="tbox"></div>
 
   <script>
     const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-    const syms = {
-      EURUSD: { p: 1.08450, sp: 0.00012, dec: 5, m: 10000, v: 10, bSym: 'EURUSDT' },
-      XAUUSD: { p: 2648.50, sp: 0.35, dec: 2, m: 10, v: 10, bSym: 'PAXGUSDT' },
-      GBPUSD: { p: 1.26820, sp: 0.00015, dec: 5, m: 10000, v: 10, bSym: 'GBPUSDT' },
-      BTCUSD: { p: 96400.0, sp: 18.0, dec: 1, m: 1, v: 1, bSym: 'BTCUSDT' },
-      USDJPY: { p: 154.350, sp: 0.018, dec: 3, m: 100, v: 6.5, bSym: null }
+    const cfg = {
+      EURUSD: { p: 1.0845, sp: 0.00015, d: 5, m: 10000, b: 'EURUSDT' },
+      XAUUSD: { p: 2648.5, sp: 0.40, d: 2, m: 10, b: 'PAXGUSDT' },
+      GBPUSD: { p: 1.2682, sp: 0.00018, d: 5, m: 10000, b: 'GBPUSDT' },
+      USDJPY: { p: 154.35, sp: 0.02, d: 3, m: 100, b: '' }
     };
-    let cur = 'EURUSD', tf = '1h', ind = true, cnds = [], setup = null, img = null, ws = null;
-    let bal = 10000, pos = [], hist = [], logs = ['MT5 Terminal Started.'], tab = 'trade';
-    let viewCount = 55, offset = 0, dragX = null;
+    let tf = '1h', cnds = [], setup = null, img = null, off = 0, dragX = null, bal = 10000, pos = [];
 
-    function log(t) { logs.unshift(`[${new Date().toLocaleTimeString()}] ${t}`); if (tab === 'log') renderBox(); }
-    function panPast(step) { offset = Math.min(Math.max(0, cnds.length - viewCount), offset + step); draw(); }
-    function jumpLive() { offset = 0; draw(); }
-    function zoom(delta) { viewCount = Math.min(160, Math.max(20, viewCount + delta)); offset = Math.min(Math.max(0, cnds.length - viewCount), offset); draw(); }
-
-    // Touch & Mouse swipe to review past candles
-    cv.addEventListener('pointerdown', e => { dragX = e.clientX; });
-    cv.addEventListener('pointermove', e => {
-      if (dragX === null || img) return;
-      const dx = e.clientX - dragX;
-      if (Math.abs(dx) > 10) {
-        const shift = Math.round(dx / 10);
-        offset = Math.min(Math.max(0, cnds.length - viewCount), Math.max(0, offset + shift));
-        dragX = e.clientX;
-        draw();
+    cv.onpointerdown = e => dragX = e.clientX;
+    cv.onpointermove = e => {
+      if (dragX !== null && !img && Math.abs(e.clientX - dragX) > 8) {
+        off = Math.min(Math.max(0, cnds.length - 35), Math.max(0, off + Math.round((e.clientX - dragX) / 8)));
+        dragX = e.clientX; draw();
       }
-    });
-    cv.addEventListener('pointerup', () => { dragX = null; });
-    cv.addEventListener('pointercancel', () => { dragX = null; });
+    };
+    cv.onpointerup = () => dragX = null;
 
-    function startWebSocket() {
-      if (ws) { try { ws.close(); } catch (e) {} ws = null; }
-      const s = syms[cur];
-      if (!s.bSym) return;
-      try {
-        ws = new WebSocket(`wss://binance.com{s.bSym.toLowerCase()}@kline_${tf}`);
-        ws.onmessage = (ev) => {
-          const msg = JSON.parse(ev.data);
-          if (msg && msg.k && cnds.length && !img) {
-            const k = msg.k;
-            s.p = +k.c;
-            const last = cnds[cnds.length - 1];
-            if (k.t > last.t.getTime()) {
-              cnds.push({ t: new Date(k.t), o: +k.o, h: +k.h, l: +k.l, c: +k.c });
-              if (cnds.length > 250) cnds.shift();
-            } else {
-              last.c = +k.c; last.h = Math.max(last.h, +k.h); last.l = Math.min(last.l, +k.l);
-            }
-            document.getElementById('sigTxt').textContent = offset === 0 ? '● LIVE STREAM' : `◀ PAST (-${offset} bars)`;
-            updMW(); renderBox(); draw();
-          }
-        };
-      } catch (e) {}
+    function setTF(b, t) {
+      document.querySelectorAll('.top .btn').forEach(x => { if (/^(M|H)\d/.test(x.textContent)) x.classList.remove('on'); });
+      b.classList.add('on'); tf = t; init();
     }
 
-    async function loadHistory() {
-      const s = syms[cur];
-      cnds = []; offset = 0;
-      let loaded = false;
-
-      // 1. Fetch 200 real historical candlesticks from Binance API
-      if (s.bSym) {
+    async function init() {
+      img = null; setup = null; off = 0; cnds = [];
+      const sym = document.getElementById('sym').value, s = cfg[sym];
+      if (s.b) {
         try {
-          const r = await fetch(`https://binance.com{s.bSym}&interval=${tf}&limit=200`);
+          const r = await fetch(`https://binance.com{s.b}&interval=${tf}&limit=120`);
           const data = await r.json();
-          if (Array.isArray(data) && data.length > 10) {
-            cnds = data.map(k => ({ t: new Date(k[0]), o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
-            s.p = cnds[cnds.length - 1].c;
-            loaded = true;
-            log(`Loaded ${cnds.length} real ${cur} (${tf}) historical candles.`);
-          }
+          if (Array.isArray(data)) cnds = data.map(k => ({ t: new Date(k[0]), o: +k[1], h: +k[2], l: +k[3], c: +k[4] }));
         } catch (e) {}
       }
-
-      // 2. Fallback: Real historical daily rates from Frankfurter (past 180 days)
-      if (!loaded) {
-        try {
-          const base = cur.slice(0, 3), quote = cur.slice(3, 6);
-          const end = new Date(), start = new Date(Date.now() - 180 * 86400000);
-          const fmt = d => d.toISOString().slice(0, 10);
-          const r = await fetch(`https://frankfurter.app{fmt(start)}..${fmt(end)}?from=${base}&to=${quote}`);
-          const d = await r.json();
-          if (d && d.rates) {
-            const dates = Object.keys(d.rates).sort();
-            dates.forEach((dt, i) => {
-              const c = d.rates[dt][quote];
-              const o = i > 0 ? d.rates[dates[i - 1]][quote] : c;
-              const wick = Math.abs(c - o) * 0.45 + s.sp * 2;
-              cnds.push({ t: new Date(dt), o, h: Math.max(o, c) + wick, l: Math.min(o, c) - wick, c });
-            });
-            s.p = cnds[cnds.length - 1].c;
-            loaded = true;
-            log(`Loaded ${cnds.length} real historical days for ${cur}.`);
-          }
-        } catch (e) {}
-      }
-
-      // 3. Offline backup history
-      if (!loaded) {
+      if (!cnds.length) {
         let p = s.p;
-        for (let i = 150; i >= 0; i--) {
-          const o = p, c = o + (Math.random() - 0.5) * s.sp * 4;
+        for (let i = 100; i >= 0; i--) {
+          const o = p, c = o + (Math.random() - 0.5) * s.sp * 5;
           cnds.push({ t: new Date(Date.now() - i * 3600000), o, h: Math.max(o, c) + s.sp, l: Math.min(o, c) - s.sp, c });
           p = c;
         }
       }
-
+      s.p = cnds[cnds.length - 1].c;
       resize();
-      startWebSocket();
     }
 
-    function setSym(s) { cur = s; document.getElementById('sym').value = s; setup = null; exitImg(false); loadHistory(); }
-    function setTF(b, m) { document.querySelectorAll('.top .btn').forEach(x => { if (/^(M|H|D)\d/.test(x.textContent)) x.classList.remove('on'); }); b.classList.add('on'); tf = m; setup = null; loadHistory(); }
-    function togInd() { ind = !ind; document.getElementById('bInd').classList.toggle('on', ind); draw(); }
-
-    function ema(arr, n) { const k = 2 / (n + 1), r = [arr[0]]; for (let i = 1; i < arr.length; i++) r.push(arr[i] * k + r[i - 1] * (1 - k)); return r; }
-    function rsi(arr, n = 14) {
-      return arr.map((_, i) => {
-        if (i < n) return 50; let g = 0, l = 0;
-        for (let j = i - n + 1; j <= i; j++) { const d = arr[j] - arr[j - 1]; d >= 0 ? g += d : l -= d; }
-        return l === 0 ? 100 : 100 - 100 / (1 + (g / n) / (l / n));
-      });
-    }
+    function resize() { cv.width = cv.parentElement.clientWidth * 2; cv.height = cv.parentElement.clientHeight * 2; draw(); }
+    window.onresize = resize;
 
     function analyze() {
-      const s = syms[cur];
-      if (img) {
-        const hi = +document.getElementById('pTop').value, lo = +document.getElementById('pBot').value;
-        if (!hi || !lo || hi <= lo) { alert('Enter Top Price and Bottom Price from your screenshot.'); return; }
-        const e = lo + (hi - lo) * 0.52, r = (hi - lo) * 0.12;
-        setup = { sh: true, e, sl: e + r, tp: e - r * 2.5, hi, lo }; draw(); return;
-      }
-      offset = 0;
-      const cl = cnds.map(x => x.c), e20 = ema(cl, 20), e50 = ema(cl, 50), rs = rsi(cl, 14);
-      const last = cnds[cnds.length - 1], curR = rs[rs.length - 1];
-      const sh = e20[e20.length - 1] < e50[e50.length - 1] || curR > 68;
-      const hi = Math.max(...cnds.slice(-15).map(x => x.h)), lo = Math.min(...cnds.slice(-15).map(x => x.l));
-      const e = last.c, sl = sh ? Math.max(hi, e + s.sp * 6) : Math.min(lo, e - s.sp * 6), r = Math.abs(sl - e);
-      setup = { sh, e, sl, tp: sh ? e - r * 2.5 : e + r * 2.5 };
-      document.getElementById('sigTxt').textContent = `${sh ? 'SELL' : 'BUY'} • TP:${setup.tp.toFixed(s.dec)}`;
-      log(`Analyzed ${cur}: ${sh ? 'SELL' : 'BUY'} SL:${sl.toFixed(s.dec)} TP:${setup.tp.toFixed(s.dec)}`); draw();
+      off = 0; const s = cfg[document.getElementById('sym').value];
+      if (img) { setup = { imgMode: true }; draw(); return; }
+      const last = cnds[cnds.length - 1], hi = Math.max(...cnds.slice(-15).map(x => x.h)), lo = Math.min(...cnds.slice(-15).map(x => x.l));
+      const sh = last.c >= (hi + lo) / 2, e = last.c, r = Math.max(s.sp * 8, Math.abs((sh ? hi : lo) - e));
+      setup = { sh, e, sl: sh ? e + r : e - r, tp: sh ? e - r * 2.5 : e + r * 2.5 };
+      document.getElementById('sTxt').textContent = `${sh ? 'SELL' : 'BUY'} TP:${setup.tp.toFixed(s.d)}`;
+      draw();
     }
 
-    function order(side) {
-      const s = syms[cur], lots = +document.getElementById('lots').value || 0.1;
-      const open = side === 'BUY' ? s.p + s.sp : s.p;
-      const sl = setup ? setup.sl : (side === 'BUY' ? open - s.sp * 10 : open + s.sp * 10);
-      const tp = setup ? setup.tp : (side === 'BUY' ? open + s.sp * 25 : open - s.sp * 25);
-      pos.push({ sym: cur, side, lots, open, sl, tp });
-      log(`Order ${side} ${lots} ${cur} @ ${open.toFixed(s.dec)}`); renderBox(); draw();
+    function trade(side) {
+      const sym = document.getElementById('sym').value, s = cfg[sym], lots = +document.getElementById('lots').value || 0.1;
+      pos.push({ sym, side, lots, open: s.p }); renderBox();
     }
-
-    function closeP(i) {
-      const p = pos[i], s = syms[p.sym], curP = p.side === 'BUY' ? s.p : s.p + s.sp;
-      const pnl = (p.side === 'BUY' ? curP - p.open : p.open - curP) * s.m * s.v * p.lots;
-      bal += pnl; hist.unshift({ ...p, close: curP, pnl }); pos.splice(i, 1);
-      log(`Closed ${p.sym} P/L: $${pnl.toFixed(2)}`); renderBox(); draw();
-    }
-
-    function setTab(b, t) { document.querySelectorAll('.tab').forEach(x => x.classList.remove('on')); b.classList.add('on'); tab = t; renderBox(); }
 
     function renderBox() {
-      const el = document.getElementById('tbody');
-      let fl = 0; pos.forEach(p => { const s = syms[p.sym], c = p.side === 'BUY' ? s.p : s.p + s.sp; fl += (p.side === 'BUY' ? c - p.open : p.open - c) * s.m * s.v * p.lots; });
-      if (tab === 'trade') {
-        let h = `<div style="margin-bottom:4px;font-weight:700;">Balance: $${bal.toFixed(2)} | Equity: $${(bal + fl).toFixed(2)} | P/L: <span style="color:${fl >= 0 ? '#26a69a' : '#ef5350'}">$${fl.toFixed(2)}</span></div><table><tr><th>Pair</th><th>Side</th><th>Lots</th><th>Open</th><th>P/L</th><th></th></tr>`;
-        pos.forEach((p, i) => {
-          const s = syms[p.sym], c = p.side === 'BUY' ? s.p : s.p + s.sp, pnl = (p.side === 'BUY' ? c - p.open : p.open - c) * s.m * s.v * p.lots;
-          h += `<tr><td>${p.sym}</td><td style="color:${p.side === 'BUY' ? '#2962ff' : '#ef5350'}">${p.side}</td><td>${p.lots}</td><td>${p.open.toFixed(s.dec)}</td><td style="color:${pnl >= 0 ? '#26a69a' : '#ef5350'}">$${pnl.toFixed(2)}</td><td><button style="background:#ef5350;color:#fff;border:none;border-radius:3px;padding:2px 6px;" onclick="closeP(${i})">X</button></td></tr>`;
-        });
-        el.innerHTML = h + '</table>';
-      } else if (tab === 'hist') {
-        el.innerHTML = '<table><tr><th>Pair</th><th>Side</th><th>Open→Close</th><th>Profit</th></tr>' + hist.map(x => `<tr><td>${x.sym}</td><td>${x.side}</td><td>${x.open.toFixed(syms[x.sym].dec)}→${x.close.toFixed(syms[x.sym].dec)}</td><td style="color:${x.pnl >= 0 ? '#26a69a' : '#ef5350'}">$${x.pnl.toFixed(2)}</td></tr>`).join('') + '</table>';
-      } else { el.innerHTML = logs.map(l => `<div>${l}</div>`).join(''); }
+      let html = `<b>Balance: $${bal.toFixed(2)}</b><table><tr><th>Pair</th><th>Side</th><th>Lots</th><th>Open</th><th>P/L</th></tr>`;
+      pos.forEach(p => {
+        const s = cfg[p.sym], pnl = (p.side === 'BUY' ? s.p - p.open : p.open - s.p) * s.m * 10 * p.lots;
+        html += `<tr><td>${p.sym}</td><td>${p.side}</td><td>${p.lots}</td><td>${p.open.toFixed(s.d)}</td><td style="color:${pnl>=0?'#26a69a':'#ef5350'}">$${pnl.toFixed(2)}</td></tr>`;
+      });
+      document.getElementById('tbox').innerHTML = html + '</table>';
     }
 
     function loadImg(ev) {
-      const f = ev.target.files[0]; if (!f) return; setup = null; document.getElementById('pbar').style.display = 'flex';
+      const f = ev.target.files[0]; if (!f) return; setup = null;
       const r = new FileReader(); r.onload = e => { const im = new Image(); im.onload = () => { img = im; draw(); }; im.src = e.target.result; }; r.readAsDataURL(f);
     }
-    function exitImg(d = true) { img = null; setup = null; document.getElementById('pbar').style.display = 'none'; if (d) draw(); }
-    function resize() { cv.width = cv.parentElement.clientWidth * 2; cv.height = cv.parentElement.clientHeight * 2; draw(); }
-    window.addEventListener('resize', resize);
-
-    function drawBox(x, w, eY, sY, tY, sh, ax, lbl) {
-      ctx.fillStyle = sh ? 'rgba(239,83,80,0.16)' : 'rgba(8,153,129,0.16)'; ctx.fillRect(x - w * 1.4, sY - 16, w * 2.6, 32);
-      ctx.fillStyle = 'rgba(239,83,80,0.25)'; ctx.fillRect(x, Math.min(eY, sY), w, Math.abs(sY - eY));
-      ctx.fillStyle = 'rgba(8,153,129,0.25)'; ctx.fillRect(x, Math.min(eY, tY), w, Math.abs(tY - eY));
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, eY); ctx.lineTo(x + w, eY); ctx.stroke();
-      [[sY, lbl.sl, '#ef5350'], [eY, lbl.e, '#2962ff'], [tY, lbl.tp, '#089981']].forEach(([y, t, bg]) => {
-        ctx.fillStyle = bg; ctx.fillRect(ax + 4, y - 14, 126, 28); ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t, ax + 67, y + 6);
-      });
-    }
 
     function draw() {
-      const W = cv.width, H = cv.height, ax = W - 135, s = syms[cur];
-      if (!W || !H) return;
-      if (img) {
-        ctx.drawImage(img, 0, 0, W, H);
-        if (setup) { const toY = p => H * 0.08 + ((setup.hi - p) / (setup.hi - setup.lo)) * (H * 0.84); drawBox(W * 0.5, W * 0.15, toY(setup.e), toY(setup.sl), toY(setup.tp), setup.sh, ax, { e: setup.e.toFixed(s.dec), sl: setup.sl.toFixed(s.dec), tp: setup.tp.toFixed(s.dec) }); }
-        return;
-      }
-      if (!cnds.length) return;
-      ctx.fillStyle = '#131722'; ctx.fillRect(0, 0, W, H);
-      const timeH = 34, subH = ind ? (H - timeH) * 0.24 : 0, mH = H - timeH - subH;
-
-      const endIdx = cnds.length - offset;
-      const startIdx = Math.max(0, endIdx - viewCount);
-      const vis = cnds.slice(startIdx, endIdx);
-      const allCl = cnds.map(c => c.c);
-      const visE20 = ema(allCl, 20).slice(startIdx, endIdx);
-      const visE50 = ema(allCl, 50).slice(startIdx, endIdx);
-      const visRsi = rsi(allCl, 14).slice(startIdx, endIdx);
-
-      let hi = vis.map(c => c.h), lo = vis.map(c => c.l);
-      if (setup && offset === 0) { hi.push(setup.sl, setup.tp); lo.push(setup.sl, setup.tp); }
-      const maxP = Math.max(...hi), minP = Math.min(...lo), pad = (maxP - minP) * 0.12 || s.sp;
-      const topP = maxP + pad, botP = minP - pad, toY = p => mH - ((p - botP) / (topP - botP)) * mH;
-
-      ctx.strokeStyle = '#1e222d'; ctx.fillStyle = '#787b86'; ctx.font = '18px sans-serif'; ctx.textAlign = 'left';
-      for (let i = 1; i <= 6; i++) { const y = (mH / 7) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ax, y); ctx.stroke(); ctx.fillText((topP - (i / 7) * (topP - botP)).toFixed(s.dec), ax + 8, y + 6); }
-      ctx.strokeStyle = '#2a2e39'; ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, H - timeH); ctx.stroke();
-
-      const slot = (ax - (offset === 0 ? 160 : 30)) / vis.length, bw = Math.max(4, slot * 0.62);
-      let lastX = 20;
-
-      vis.forEach((c, i) => {
-        const x = 16 + i * slot + slot / 2; lastX = x; const col = c.c >= c.o ? '#26a69a' : '#ef5350';
-        ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
-        ctx.fillRect(x - bw / 2, Math.min(toY(c.o), toY(c.c)), bw, Math.max(3, Math.abs(toY(c.c) - toY(c.o))));
-
-        if (i % Math.max(6, Math.floor(vis.length / 5)) === 0 || i === vis.length - 1) {
-          ctx.fillStyle = '#787b86'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
-          const lbl = (offset === 0 && i === vis.length - 1) ? 'NOW' : `${c.t.getMonth()+1}/${c.t.getDate()} ${String(c.t.getHours()).padStart(2,'0')}:${    function drawBox(x, w, eY, sY, tY, sh, ax, lbl) {
-      ctx.fillStyle = sh ? 'rgba(239,83,80,0.16)' : 'rgba(8,153,129,0.16)';
-      ctx.fillRect(x - w * 1.4, sY - 16, w * 2.6, 32);
-      ctx.fillStyle = 'rgba(239,83,80,0.25)';
-      ctx.fillRect(x, Math.min(eY, sY), w, Math.abs(sY - eY));
-      ctx.fillStyle = 'rgba(8,153,129,0.25)';
-      ctx.fillRect(x, Math.min(eY, tY), w, Math.abs(tY - eY));
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x, eY);
-      ctx.lineTo(x + w, eY);
-      ctx.stroke();
-
-      [[sY, lbl.sl, '#ef5350'], [eY, lbl.e, '#2962ff'], [tY, lbl.tp, '#089981']].forEach(([y, t, bg]) => {
-        ctx.fillStyle = bg;
-        ctx.fillRect(ax + 4, y - 14, 126, 28);
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 18px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(t, ax + 67, y + 6);
-      });
-    }
-
-    function draw() {
-      const W = cv.width, H = cv.height, ax = W - 135, s = syms[cur];
+      const W = cv.width, H = cv.height, ax = W - 120, s = cfg[document.getElementById('sym').value];
       if (!W || !H) return;
       if (img) {
         ctx.drawImage(img, 0, 0, W, H);
         if (setup) {
-          const toY = p => H * 0.08 + ((setup.hi - p) / (setup.hi - setup.lo)) * (H * 0.84);
-          drawBox(W * 0.5, W * 0.15, toY(setup.e), toY(setup.sl), toY(setup.tp), setup.sh, ax, {
-            e: setup.e.toFixed(s.dec),
-            sl: setup.sl.toFixed(s.dec),
-            tp: setup.tp.toFixed(s.dec)
-          });
+          ctx.fillStyle = 'rgba(239,83,80,0.28)'; ctx.fillRect(W * 0.5, H * 0.32, W * 0.15, H * 0.13);
+          ctx.fillStyle = 'rgba(8,153,129,0.28)'; ctx.fillRect(W * 0.5, H * 0.45, W * 0.15, H * 0.35);
         }
         return;
       }
       if (!cnds.length) return;
-      ctx.fillStyle = '#131722';
-      ctx.fillRect(0, 0, W, H);
-      const timeH = 34, subH = ind ? (H - timeH) * 0.24 : 0, mH = H - timeH - subH;
-
-      const endIdx = cnds.length - offset;
-      const startIdx = Math.max(0, endIdx - viewCount);
-      const vis = cnds.slice(startIdx, endIdx);
-      const allCl = cnds.map(c => c.c);
-      const visE20 = ema(allCl, 20).slice(startIdx, endIdx);
-      const visE50 = ema(allCl, 50).slice(startIdx, endIdx);
-      const visRsi = rsi(allCl, 14).slice(startIdx, endIdx);
-
+      ctx.fillStyle = '#131722'; ctx.fillRect(0, 0, W, H);
+      const vis = cnds.slice(Math.max(0, cnds.length - 40 - off), cnds.length - off);
       let hi = vis.map(c => c.h), lo = vis.map(c => c.l);
-      if (setup && offset === 0) { hi.push(setup.sl, setup.tp); lo.push(setup.sl, setup.tp); }
+      if (setup && off === 0) { hi.push(setup.sl, setup.tp); lo.push(setup.sl, setup.tp); }
       const maxP = Math.max(...hi), minP = Math.min(...lo), pad = (maxP - minP) * 0.12 || s.sp;
-      const topP = maxP + pad, botP = minP - pad, toY = p => mH - ((p - botP) / (topP - botP)) * mH;
+      const topP = maxP + pad, botP = minP - pad, toY = p => (H - 30) - ((p - botP) / (topP - botP)) * (H - 30);
 
-      ctx.strokeStyle = '#1e222d';
-      ctx.fillStyle = '#787b86';
-      ctx.font = '18px sans-serif';
-      ctx.textAlign = 'left';
-      for (let i = 1; i <= 6; i++) {
-        const y = (mH / 7) * i;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ax, y); ctx.stroke();
-        ctx.fillText((topP - (i / 7) * (topP - botP)).toFixed(s.dec), ax + 8, y + 6);
+      ctx.strokeStyle = '#1e222d'; ctx.fillStyle = '#787b86'; ctx.font = '18px sans-serif';
+      for (let i = 1; i <= 5; i++) {
+        const y = ((H - 30) / 6) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ax, y); ctx.stroke();
+        ctx.fillText((topP - (i / 6) * (topP - botP)).toFixed(s.d), ax + 8, y + 6);
       }
-      ctx.strokeStyle = '#2a2e39';
-      ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, H - timeH); ctx.stroke();
-
-      const slot = (ax - (offset === 0 ? 160 : 30)) / vis.length, bw = Math.max(4, slot * 0.62);
+      const slot = (ax - (off === 0 ? 140 : 20)) / vis.length, bw = Math.max(5, slot * 0.62);
       let lastX = 20;
-
       vis.forEach((c, i) => {
-        const x = 16 + i * slot + slot / 2; lastX = x;
-        const col = c.c >= c.o ? '#26a69a' : '#ef5350';
+        const x = 14 + i * slot + slot / 2; lastX = x; const col = c.c >= c.o ? '#26a69a' : '#ef5350';
         ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
         ctx.fillRect(x - bw / 2, Math.min(toY(c.o), toY(c.c)), bw, Math.max(3, Math.abs(toY(c.c) - toY(c.o))));
-
-        if (i % Math.max(6, Math.floor(vis.length / 5)) === 0 || i === vis.length - 1) {
-          ctx.fillStyle = '#787b86'; ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
-          const lbl = (offset === 0 && i === vis.length - 1) ? 'NOW' : `${c.t.getMonth()+1}/${c.t.getDate()} ${String(c.t.getHours()).padStart(2,'0')}:${String(c.t.getMinutes()).padStart(2,'0')}`;
-          ctx.fillText(lbl, x, H - 10);
+        if (i % 10 === 0 || i === vis.length - 1) {
+          ctx.fillStyle = '#787b86'; ctx.font = '15px sans-serif';
+          ctx.fillText(off === 0 && i === vis.length - 1 ? 'NOW' : `${c.t.getMonth()+1}/${c.t.getDate()}`, x - 18, H - 8);
         }
       });
 
-      if (ind) {
-        [[visE20, '#f59e0b'], [visE50, '#a855f7']].forEach(([arr, col]) => {
-          ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
-          arr.forEach((v, i) => { const x = 16 + i * slot + slot / 2; i === 0 ? ctx.moveTo(x, toY(v)) : ctx.lineTo(x, toY(v)); });
-          ctx.stroke();
-        });
-        ctx.fillStyle = '#0f131c'; ctx.fillRect(0, mH, ax, subH);
-        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
-        visRsi.forEach((v, i) => { const x = 16 + i * slot + slot / 2, y = mH + subH - (v / 100) * subH; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
-        ctx.stroke();
-        ctx.fillStyle = '#787b86'; ctx.textAlign = 'left';
-        ctx.fillText(`RSI(14): ${visRsi[visRsi.length - 1].toFixed(1)}`, 10, mH + 22);
-      }
-
-      const last = cnds[cnds.length - 1], bidY = toY(last.c), priceCol = last.c >= last.o ? '#26a69a' : '#ef5350';
+      const last = cnds[cnds.length - 1], by = toY(last.c), pcol = last.c >= last.o ? '#26a69a' : '#ef5350';
       if (last.c >= botP && last.c <= topP) {
-        ctx.setLineDash([4, 4]); ctx.strokeStyle = priceCol;
-        ctx.beginPath(); ctx.moveTo(0, bidY); ctx.lineTo(ax, bidY); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = priceCol; ctx.fillRect(ax + 4, bidY - 14, 126, 28);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(last.c.toFixed(s.dec), ax + 67, bidY + 6);
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = pcol; ctx.beginPath(); ctx.moveTo(0, by); ctx.lineTo(ax, by); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = pcol; ctx.fillRect(ax + 4, by - 14, 112, 28); ctx.fillStyle = '#fff'; ctx.font = 'bold 17px sans-serif';
+        ctx.fillText(last.c.toFixed(s.d), ax + 10, by + 6);
       }
-      if (setup && offset === 0) {
-        drawBox(lastX + 8, 120, toY(setup.e), toY(setup.sl), toY(setup.tp), setup.sh, ax, {
-          e: setup.e.toFixed(s.dec),
-          sl: setup.sl.toFixed(s.dec),
-          tp: setup.tp.toFixed(s.dec)
-        });
+      if (setup && off === 0) {
+        ctx.fillStyle = 'rgba(239,83,80,0.28)'; ctx.fillRect(lastX + 8, Math.min(toY(setup.e), toY(setup.sl)), 110, Math.abs(toY(setup.sl) - toY(setup.e)));
+        ctx.fillStyle = 'rgba(8,153,129,0.28)'; ctx.fillRect(lastX + 8, Math.min(toY(setup.e), toY(setup.tp)), 110, Math.abs(toY(setup.tp) - toY(setup.e)));
       }
-
-      const vLast = vis[vis.length - 1];
-      document.getElementById('ohlcTxt').textContent = `${cur} (${tf}) ${vLast.t.toLocaleDateString()} O:${vLast.o.toFixed(s.dec)} C:${vLast.c.toFixed(s.dec)}`;
-      document.getElementById('bidTxt').textContent = last.c.toFixed(s.dec);
-      document.getElementById('askTxt').textContent = (last.c + s.sp).toFixed(s.dec);
+      document.getElementById('oTxt').textContent = `${document.getElementById('sym').value} C:${last.c.toFixed(s.d)}`;
+      document.getElementById('bid').textContent = last.c.toFixed(s.d);
+      document.getElementById('ask').textContent = (last.c + s.sp).toFixed(s.d);
     }
 
-    function updMW() {
-      document.getElementById('mwList').innerHTML = Object.keys(syms).map(k =>
-        `<div class="mw-row ${k === cur ? 'on' : ''}" onclick="setSym('${k}')"><strong>${k}</strong><span style="color:#26a69a">${syms[k].p.toFixed(syms[k].dec)}</span></div>`
-      ).join('');
-    }
-
-    loadHistory();
-    updMW();
-    renderBox();
-
+    init(); renderBox();
     setInterval(async () => {
       if (img || !cnds.length) return;
-      const s = syms[cur];
-      if (!ws || ws.readyState !== 1) {
-        if (s.bSym) {
-          try {
-            const r = await fetch(`https://binance.com{s.bSym}`);
-            const d = await r.json();
-            if (d && d.price) s.p = +d.price;
-          } catch (e) { s.p += (Math.random() - 0.5) * s.sp * 0.6; }
-        } else {
-          s.p += (Math.random() - 0.5) * s.sp * 0.6;
-        }
-        const l = cnds[cnds.length - 1];
-        l.c = s.p; l.h = Math.max(l.h, s.p); l.l = Math.min(l.l, s.p);
+      const sym = document.getElementById('sym').value, s = cfg[sym];
+      let got = false;
+      if (s.b) {
+        try {
+          const r = await fetch(`https://binance.com{s.b}`);
+          const d = await r.json(); if (d && d.price) { s.p = +d.price; got = true; }
+        } catch (e) {}
       }
-      updMW();
-      renderBox();
-      draw();
-    }, 1000);
+      if (!got) s.p += (Math.random() - 0.5) * s.sp * 0.8;
+      const l = cnds[cnds.length - 1]; l.c = s.p; l.h = Math.max(l.h, s.p); l.l = Math.min(l.l, s.p);
+      renderBox(); draw();
+    }, 900);
   </script>
 </body>
 </html>
