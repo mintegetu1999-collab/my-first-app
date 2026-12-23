@@ -3,422 +3,558 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Forex Setup & Risk/Reward Analyzer</title>
+  <title>Pro Broker Chart & Setup Analyzer</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 14px; background: #090d16; color: #f8fafc; }
-    h1 { font-size: 1.25rem; margin: 0 0 4px; color: #38bdf8; text-align: center; }
-    .sub { text-align: center; font-size: 0.78rem; color: #94a3b8; margin-bottom: 14px; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .tab-btn { padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-weight: 700; font-size: 0.88rem; cursor: pointer; }
-    .tab-btn.active { background: #38bdf8; color: #090d16; border-color: #38bdf8; }
-    .card { background: #151e32; border-radius: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid #2a3954; }
-    h2 { font-size: 0.96rem; margin: 0 0 10px; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    label.field { display: block; font-size: 0.75rem; color: #94a3b8; margin-bottom: 3px; }
-    input, select { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #334155; background: #090d16; color: #fff; font-size: 0.88rem; }
-    canvas { width: 100%; border-radius: 8px; background: #ffffff; border: 1px solid #334155; display: block; }
-    .action-btn { width: 100%; padding: 13px; margin-top: 10px; border: none; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: 800; font-size: 0.95rem; cursor: pointer; }
-    .sec-btn { width: 100%; padding: 10px; margin-top: 8px; border: 1px solid #38bdf8; border-radius: 8px; background: transparent; color: #38bdf8; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
-    .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .photo-label { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 8px; border: 2px dashed #38bdf8; border-radius: 10px; background: #090d16; color: #38bdf8; font-weight: 700; font-size: 0.85rem; text-align: center; cursor: pointer; }
-    .photo-label input { display: none; }
-    .signal-box { display: none; margin-top: 12px; padding: 12px; border-radius: 10px; background: #090d16; border-left: 4px solid #38bdf8; }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: 0.88rem; margin-bottom: 6px; }
-    .buy { background: rgba(20, 184, 166, 0.2); color: #2dd4bf; }
-    .sell { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-    .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .lvl { background: #151e32; padding: 8px 10px; border-radius: 8px; }
-    .lvl span { display: block; font-size: 0.72rem; color: #94a3b8; }
-    .lvl strong { font-size: 0.95rem; }
-    .disclaimer { font-size: 0.7rem; color: #64748b; margin-top: 10px; line-height: 1.35; text-align: center; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0b0e14; color: #e2e8f0; }
+
+    /* Broker Top Navigation Bar */
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #131722; border-bottom: 1px solid #2a2e39; }
+    .pair-select { background: #1e222d; color: #fff; border: 1px solid #363a45; padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 0.95rem; }
+    .live-quote { text-align: right; }
+    .quote-price { font-size: 1.05rem; font-weight: 800; color: #26a69a; font-variant-numeric: tabular-nums; }
+    .quote-spread { font-size: 0.7rem; color: #787b86; }
+
+    /* Timeframe & Mode Toolbar */
+    .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: #131722; border-bottom: 1px solid #2a2e39; gap: 6px; }
+    .tf-group { display: flex; gap: 4px; }
+    .tf-btn { background: transparent; border: none; color: #787b86; font-weight: 700; font-size: 0.8rem; padding: 5px 8px; border-radius: 4px; cursor: pointer; }
+    .tf-btn.active { background: #2962ff; color: #ffffff; }
+    .cam-toggle { background: #1e222d; border: 1px solid #363a45; color: #38bdf8; padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+
+    /* Main Broker Chart Area */
+    .chart-wrap { position: relative; width: 100%; background: #131722; border-bottom: 1px solid #2a2e39; }
+    canvas { width: 100%; display: block; }
+
+    /* Bottom Trading & Analyze Panel */
+    .panel { padding: 12px; background: #0b0e14; }
+    .lot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .input-box { background: #131722; border: 1px solid #2a2e39; border-radius: 8px; padding: 6px 10px; }
+    .input-box label { display: block; font-size: 0.68rem; color: #787b86; text-transform: uppercase; }
+    .input-box input, .input-box select { width: 100%; background: transparent; border: none; color: #fff; font-size: 0.92rem; font-weight: 700; outline: none; margin-top: 2px; }
+
+    .btn-row { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+    .analyze-btn { padding: 13px; border: none; border-radius: 8px; background: #2962ff; color: #fff; font-weight: 800; font-size: 0.95rem; cursor: pointer; letter-spacing: 0.3px; }
+    .clear-btn { padding: 13px; border: 1px solid #363a45; border-radius: 8px; background: #1e222d; color: #cbd5e1; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+
+    /* Setup Result Card (Hidden until Analyze is tapped) */
+    .setup-card { display: none; margin-top: 12px; background: #131722; border: 1px solid #2a2e39; border-radius: 10px; padding: 12px; }
+    .setup-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .badge { padding: 4px 10px; border-radius: 5px; font-weight: 800; font-size: 0.82rem; }
+    .badge-buy { background: rgba(38, 166, 154, 0.2); color: #26a69a; }
+    .badge-sell { background: rgba(239, 83, 80, 0.2); color: #ef5350; }
+    .levels-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .lvl-item { background: #1e222d; padding: 8px; border-radius: 6px; text-align: center; }
+    .lvl-item span { display: block; font-size: 0.68rem; color: #787b86; }
+    .lvl-item strong { font-size: 0.88rem; }
+    .profit-bar { background: #1e222d; padding: 8px 10px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 0.82rem; }
+
+    /* Optional Camera / Screenshot Drawer */
+    .photo-drawer { display: none; padding: 12px; background: #131722; border-bottom: 1px solid #2a2e39; }
+    .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .photo-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border: 1px dashed #2962ff; border-radius: 8px; background: #1e222d; color: #60a5fa; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .photo-btn input { display: none; }
+    .disclaimer { font-size: 0.68rem; color: #5d606b; text-align: center; margin-top: 10px; line-height: 1.35; }
   </style>
 </head>
 <body>
-  <h1>Forex Candle & Setup Analyzer</h1>
-  <div class="sub">Draws Supply/Demand Zones, Stop-Loss & Take-Profit Boxes</div>
 
-  <div class="tabs">
-    <button class="tab-btn active" id="tabCam" onclick="switchTab('cam')">📷 Screenshot / Camera</button>
-    <button class="tab-btn" id="tabLive" onclick="switchTab('live')">📊 Live Candles</button>
+  <!-- TOP BROKER HEADER -->
+  <div class="topbar">
+    <select id="pairSelect" class="pair-select" onchange="resetMarket()">
+      <option value="EUR/USD">EUR/USD • FXCM</option>
+      <option value="XAU/USD">XAU/USD • GOLD</option>
+      <option value="GBP/USD">GBP/USD • FXCM</option>
+      <option value="USD/JPY">USD/JPY • FXCM</option>
+      <option value="BTC/USD">BTC/USD • CRYPTO</option>
+    </select>
+    <div class="live-quote">
+      <div id="quotePrice" class="quote-price">1.06845</div>
+      <div id="quoteSpread" class="quote-spread">Spread: 0.8 pips • Live</div>
+    </div>
   </div>
 
-  <!-- TAB 1: SCREENSHOT & CAMERA ANALYZER -->
-  <div id="camSection" class="card">
-    <h2>1. Upload Chart or Take Photo</h2>
+  <!-- TIMEFRAME & CAMERA TOOLBAR -->
+  <div class="toolbar">
+    <div class="tf-group">
+      <button class="tf-btn" onclick="setTF(this, 1)">1M</button>
+      <button class="tf-btn active" onclick="setTF(this, 5)">5M</button>
+      <button class="tf-btn" onclick="setTF(this, 15)">15M</button>
+      <button class="tf-btn" onclick="setTF(this, 60)">1H</button>
+    </div>
+    <button class="cam-toggle" onclick="togglePhotoDrawer()">📷 Photo / Screenshot</button>
+  </div>
+
+  <!-- OPTIONAL CAMERA / SCREENSHOT PANEL -->
+  <div id="photoDrawer" class="photo-drawer">
     <div class="photo-btns">
-      <label class="photo-label">
-        <span style="font-size:1.4rem; margin-bottom:4px;">📷</span>
-        Take Picture
-        <input type="file" accept="image/*" capture="environment" onchange="loadChartImage(event)" />
+      <label class="photo-btn">
+        📷 Take Picture
+        <input type="file" accept="image/*" capture="environment" onchange="loadUserPhoto(event)" />
       </label>
-      <label class="photo-label">
-        <span style="font-size:1.4rem; margin-bottom:4px;">🖼️</span>
-        Upload Screenshot
-        <input type="file" accept="image/*" onchange="loadChartImage(event)" />
+      <label class="photo-btn">
+        🖼️ Upload Screenshot
+        <input type="file" accept="image/*" onchange="loadUserPhoto(event)" />
       </label>
     </div>
-
-    <canvas id="camCanvas" style="display:none; margin-bottom:10px;"></canvas>
-
-    <div class="grid">
-      <div>
-        <label class="field">Pair (e.g. EUR/USD)</label>
-        <input type="text" id="camPair" value="EUR/USD" />
+    <div class="lot-row" style="margin-bottom:0;">
+      <div class="input-box">
+        <label>Screenshot Top Price</label>
+        <input type="number" id="imgHigh" step="any" placeholder="e.g. 1.06960" />
       </div>
-      <div>
-        <label class="field">Setup Direction</label>
-        <select id="camMode">
-          <option value="auto">Auto-Detect from Candles</option>
-          <option value="sell">Force Short (Sell Setup)</option>
-          <option value="buy">Force Long (Buy Setup)</option>
-        </select>
-      </div>
-      <div>
-        <label class="field">Top Price on Chart</label>
-        <input type="number" id="highPrice" step="any" placeholder="e.g. 1.06960" />
-      </div>
-      <div>
-        <label class="field">Bottom Price on Chart</label>
-        <input type="number" id="lowPrice" step="any" placeholder="e.g. 1.06701" />
-      </div>
-      <div style="grid-column: span 2;">
-        <label class="field">Lot Size (for Estimated Profit $)</label>
-        <input type="number" id="camLots" step="any" value="0.10" />
-      </div>
-    </div>
-
-    <button class="action-btn" onclick="analyzePhotoSetup()">Analyze & Draw SL / TP Box</button>
-
-    <div class="signal-box" id="camResult">
-      <div id="camBadge" class="badge sell">SHORT SETUP (SELL)</div>
-      <div id="camText" style="font-size:0.84rem; color:#cbd5e1; line-height:1.4;"></div>
-      <div class="levels">
-        <div class="lvl"><span>Entry Price</span><strong id="cEntry" style="color:#38bdf8;">-</strong></div>
-        <div class="lvl"><span>Stop-Loss (Red Box)</span><strong id="cSl" style="color:#f87171;">-</strong></div>
-        <div class="lvl"><span>Take-Profit (Teal Box)</span><strong id="cTp" style="color:#2dd4bf;">-</strong></div>
-        <div class="lvl"><span>Risk / Reward Ratio</span><strong id="cRr" style="color:#facc15;">1 : 2.5</strong></div>
-      </div>
-      <div class="lvl" style="margin-top:8px; text-align:center;">
-        <span>Est. Profit at TP / Risk at SL</span>
-        <strong id="cProfit" style="color:#2dd4bf;">+$0.00 / -$0.00</strong>
+      <div class="input-box">
+        <label>Screenshot Bottom Price</label>
+        <input type="number" id="imgLow" step="any" placeholder="e.g. 1.06701" />
       </div>
     </div>
   </div>
 
-  <!-- TAB 2: BUILT-IN CANDLESTICK CHART -->
-  <div id="liveSection" class="card" style="display:none;">
-    <h2>
-      <span>Interactive Market Candles</span>
-      <span id="livePriceTag" style="color:#38bdf8; font-size:0.9rem;">-</span>
-    </h2>
-    <div class="grid">
-      <div>
-        <label class="field">Currency Pair</label>
-        <select id="livePair" onchange="initLiveCandles()">
-          <option value="EUR/USD">EUR/USD</option>
-          <option value="XAU/USD">XAU/USD (Gold)</option>
-          <option value="GBP/USD">GBP/USD</option>
-          <option value="USD/JPY">USD/JPY</option>
-        </select>
-      </div>
-      <div>
-        <label class="field">Lot Size</label>
-        <input type="number" id="liveLots" step="any" value="0.10" />
-      </div>
-    </div>
-
-    <canvas id="liveCanvas" width="620" height="360"></canvas>
-
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <button class="sec-btn" onclick="stepCandle()">+ Next Candle</button>
-      <button class="sec-btn" onclick="initLiveCandles()">New Pattern</button>
-    </div>
-    <button class="action-btn" onclick="analyzeLiveSetup()">Analyze Candles & Draw SL / TP Box</button>
-
-    <div class="signal-box" id="liveResult">
-      <div id="liveBadge" class="badge sell">SHORT SETUP</div>
-      <div id="liveText" style="font-size:0.84rem; color:#cbd5e1; line-height:1.4;"></div>
-      <div class="levels">
-        <div class="lvl"><span>Entry Price</span><strong id="lEntry" style="color:#38bdf8;">-</strong></div>
-        <div class="lvl"><span>Stop-Loss (SL)</span><strong id="lSl" style="color:#f87171;">-</strong></div>
-        <div class="lvl"><span>Take-Profit (TP)</span><strong id="lTp" style="color:#2dd4bf;">-</strong></div>
-        <div class="lvl"><span>Est. Profit</span><strong id="lProfit" style="color:#2dd4bf;">+$0.00</strong></div>
-      </div>
-    </div>
+  <!-- BROKER CHART CANVAS -->
+  <div class="chart-wrap">
+    <canvas id="brokerCanvas" width="720" height="440"></canvas>
   </div>
 
-  <div class="disclaimer">
-    Technical visual analyzer highlights supply/demand zones and risk-to-reward boxes from candle structure. Always verify broker spread and risk management before trading.
+  <!-- TRADING CONTROLS & ANALYZE BUTTON -->
+  <div class="panel">
+    <div class="lot-row">
+      <div class="input-box">
+        <label>Lot Size</label>
+        <input type="number" id="lotSize" step="any" value="0.10" />
+      </div>
+      <div class="input-box">
+        <label>Trade Direction</label>
+        <select id="tradeDir">
+          <option value="auto">Auto-Predict Setup</option>
+          <option value="sell">Sell (Short)</option>
+          <option value="buy">Buy (Long)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="analyze-btn" onclick="runAnalysis()">⚡ Analyze & Show SL / TP</button>
+      <button class="clear-btn" onclick="clearAnalysis()">Clear Box</button>
+    </div>
+
+    <!-- RESULT CARD (SHOWS AFTER ANALYZE IS TAPPED) -->
+    <div id="setupCard" class="setup-card">
+      <div class="setup-header">
+        <span id="setupBadge" class="badge badge-sell">SHORT SETUP (SELL)</span>
+        <span id="rrLabel" style="font-size:0.8rem; color:#94a3b8; font-weight:700;">R:R 1 : 2.5</span>
+      </div>
+      <div class="levels-grid">
+        <div class="lvl-item"><span>ENTRY</span><strong id="outEntry" style="color:#38bdf8;">-</strong></div>
+        <div class="lvl-item"><span>STOP-LOSS</span><strong id="outSl" style="color:#ef5350;">-</strong></div>
+        <div class="lvl-item"><span>TAKE-PROFIT</span><strong id="outTp" style="color:#26a69a;">-</strong></div>
+      </div>
+      <div class="profit-bar">
+        <span>Target Profit: <strong id="outProfit" style="color:#26a69a;">+$0.00</strong></span>
+        <span>Max Risk: <strong id="outLoss" style="color:#ef5350;">-$0.00</strong></span>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      Technical chart analyzer highlights supply/demand zones and risk-reward levels. Always verify live broker spreads before placing orders.
+    </div>
   </div>
 
   <script>
-    let uploadedImg = null;
     let candles = [];
-    let liveAnalyzed = false;
+    let activeSetup = null;
+    let mode = 'broker'; // 'broker' or 'photo'
+    let uploadedImg = null;
+    let tfMult = 1;
+    let tickTimer = null;
 
-    function switchTab(tab) {
-      document.getElementById('camSection').style.display = tab === 'cam' ? 'block' : 'none';
-      document.getElementById('liveSection').style.display = tab === 'live' ? 'block' : 'none';
-      document.getElementById('tabCam').className = tab === 'cam' ? 'tab-btn active' : 'tab-btn';
-      document.getElementById('tabLive').className = tab === 'live' ? 'tab-btn active' : 'tab-btn';
+    function getPairSpecs(pair) {
+      if (pair.includes('XAU')) return { base: 2648.50, step: 2.8, dec: 2, pipMult: 10, pipVal: 10, spread: '1.8 pips' };
+      if (pair.includes('JPY')) return { base: 154.40, step: 0.18, dec: 3, pipMult: 100, pipVal: 6.5, spread: '1.1 pips' };
+      if (pair.includes('BTC')) return { base: 96400, step: 280, dec: 1, pipMult: 1, pipVal: 1, spread: '$18' };
+      if (pair.includes('GBP')) return { base: 1.26850, step: 0.0012, dec: 5, pipMult: 10000, pipVal: 10, spread: '0.9 pips' };
+      return { base: 1.06940, step: 0.00028, dec: 5, pipMult: 10000, pipVal: 10, spread: '0.8 pips' };
     }
 
-    function getPairConfig(pair) {
-      if (pair.includes('XAU')) return { base: 2650.00, step: 3.5, dec: 2, pipMult: 10, pipVal: 10 };
-      if (pair.includes('JPY')) return { base: 154.50, step: 0.25, dec: 3, pipMult: 100, pipVal: 6.5 };
-      if (pair.includes('GBP')) return { base: 1.2680, step: 0.0018, dec: 5, pipMult: 10000, pipVal: 10 };
-      return { base: 1.06850, step: 0.00035, dec: 5, pipMult: 10000, pipVal: 10 };
+    function setTF(btn, mult) {
+      document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      tfMult = mult;
+      resetMarket();
     }
 
-    // Draws TradingView-style SL (Red) and TP (Teal) Position Tool on any canvas
-    function drawPositionOverlay(ctx, startX, boxWidth, entryY, slY, tpY, zoneTopY, zoneBotY, isShort, labels, rightEdgeX) {
-      // 1. Supply or Demand Zone band
-      ctx.fillStyle = isShort ? 'rgba(244, 63, 94, 0.14)' : 'rgba(20, 184, 166, 0.14)';
-      ctx.fillRect(startX - boxWidth * 1.4, Math.min(zoneTopY, zoneBotY), boxWidth * 2.6, Math.abs(zoneBotY - zoneTopY));
+    function togglePhotoDrawer() {
+      const drawer = document.getElementById('photoDrawer');
+      const isHidden = drawer.style.display === 'none' || drawer.style.display === '';
+      drawer.style.display = isHidden ? 'block' : 'none';
+      if (!isHidden && mode === 'photo') {
+        mode = 'broker';
+        activeSetup = null;
+        document.getElementById('setupCard').style.display = 'none';
+        drawBrokerChart();
+      }
+    }
 
-      // 2. Stop-Loss Shaded Box (Red/Pink)
+    function resetMarket() {
+      mode = 'broker';
+      uploadedImg = null;
+      activeSetup = null;
+      document.getElementById('setupCard').style.display = 'none';
+      const pair = document.getElementById('pairSelect').value;
+      const specs = getPairSpecs(pair);
+      document.getElementById('quoteSpread').textContent = `Spread: ${specs.spread} • Live`;
+
+      candles = [];
+      let price = specs.base;
+      const step = specs.step * Math.sqrt(tfMult);
+
+      // Build 38 realistic candles (drop + pullback structure)
+      for (let i = 0; i < 38; i++) {
+        const open = price;
+        const drift = i < 24 ? -0.18 : 0.22;
+        const close = open + (Math.random() - 0.5 + drift) * step;
+        const high = Math.max(open, close) + Math.random() * step * 0.7;
+        const low = Math.min(open, close) - Math.random() * step * 0.7;
+        candles.push({ open, high, low, close });
+        price = close;
+      }
+      updateLiveHeader();
+      drawBrokerChart();
+    }
+
+    function updateLiveHeader() {
+      if (!candles.length) return;
+      const pair = document.getElementById('pairSelect').value;
+      const specs = getPairSpecs(pair);
+      const last = candles[candles.length - 1];
+      const qEl = document.getElementById('quotePrice');
+      qEl.textContent = last.close.toFixed(specs.dec);
+      qEl.style.color = last.close >= last.open ? '#26a69a' : '#ef5350';
+    }
+
+    // Live broker price tick simulation every 1.4 seconds
+    function startLiveTicks() {
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = setInterval(() => {
+        if (mode !== 'broker' || !candles.length) return;
+        const pair = document.getElementById('pairSelect').value;
+        const specs = getPairSpecs(pair);
+        const last = candles[candles.length - 1];
+        const tick = (Math.random() - 0.5) * specs.step * 0.35;
+        last.close += tick;
+        if (last.close > last.high) last.high = last.close;
+        if (last.close < last.low) last.low = last.close;
+        updateLiveHeader();
+        drawBrokerChart();
+      }, 1400);
+    }
+
+    function clearAnalysis() {
+      activeSetup = null;
+      document.getElementById('setupCard').style.display = 'none';
+      if (mode === 'broker') drawBrokerChart();
+      else if (uploadedImg) {
+        const canvas = document.getElementById('brokerCanvas');
+        canvas.getContext('2d').drawImage(uploadedImg, 0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    // Draws TradingView/Broker SL (Red) and TP (Teal) Position Box
+    function drawRiskRewardBox(ctx, startX, boxW, entryY, slY, tpY, zoneTopY, zoneBotY, isShort, labels, rightAxisX) {
+      // Supply / Demand Zone band
+      ctx.fillStyle = isShort ? 'rgba(239, 83, 80, 0.16)' : 'rgba(38, 166, 154, 0.16)';
+      ctx.fillRect(startX - boxW * 1.6, Math.min(zoneTopY, zoneBotY), boxW * 2.8, Math.abs(zoneBotY - zoneTopY));
+
+      // Red Stop-Loss Box
       const slTop = Math.min(entryY, slY);
-      const slHeight = Math.max(8, Math.abs(slY - entryY));
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
-      ctx.fillRect(startX, slTop, boxWidth, slHeight);
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+      const slH = Math.max(8, Math.abs(slY - entryY));
+      ctx.fillStyle = 'rgba(239, 83, 80, 0.25)';
+      ctx.fillRect(startX, slTop, boxW, slH);
+      ctx.strokeStyle = 'rgba(239, 83, 80, 0.85)';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(startX, slTop, boxWidth, slHeight);
+      ctx.strokeRect(startX, slTop, boxW, slH);
 
-      // 3. Take-Profit Shaded Box (Teal/Green)
+      // Teal Take-Profit Box
       const tpTop = Math.min(entryY, tpY);
-      const tpHeight = Math.max(12, Math.abs(tpY - entryY));
-      ctx.fillStyle = 'rgba(20, 184, 166, 0.24)';
-      ctx.fillRect(startX, tpTop, boxWidth, tpHeight);
-      ctx.strokeStyle = 'rgba(20, 184, 166, 0.85)';
+      const tpH = Math.max(12, Math.abs(tpY - entryY));
+      ctx.fillStyle = 'rgba(38, 166, 154, 0.26)';
+      ctx.fillRect(startX, tpTop, boxW, tpH);
+      ctx.strokeStyle = 'rgba(38, 166, 154, 0.9)';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(startX, tpTop, boxWidth, tpHeight);
+      ctx.strokeRect(startX, tpTop, boxW, tpH);
 
-      // 4. Entry Line (Solid Dark/Teal)
-      ctx.strokeStyle = '#0f766e';
+      // Entry Line
+      ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(startX, entryY);
-      ctx.lineTo(startX + boxWidth, entryY);
+      ctx.lineTo(startX + boxW, entryY);
       ctx.stroke();
 
-      // 5. Right-side Price Badges (SL, Entry, TP)
-      const drawBadge = (y, text, bgColor) => {
-        const badgeW = 74;
-        const badgeH = 20;
-        const bx = Math.min(rightEdgeX - badgeW - 2, startX + boxWidth + 6);
-        ctx.fillStyle = bgColor;
-        ctx.fillRect(bx, y - badgeH / 2, badgeW, badgeH);
+      // Price Axis Badges on Right Scale
+      const drawAxisTag = (y, text, bg) => {
+        const tagW = 84;
+        const tagH = 20;
+        ctx.fillStyle = bg;
+        ctx.fillRect(rightAxisX + 2, y - tagH / 2, tagW, tagH);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.font = 'bold 11px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(text, bx + badgeW / 2, y);
+        ctx.fillText(text, rightAxisX + 2 + tagW / 2, y);
       };
 
-      drawBadge(slY, 'SL ' + labels.sl, '#64748b');
-      drawBadge(entryY, labels.entry, '#0f172a');
-      drawBadge(tpY, 'TP ' + labels.tp, '#0d9488');
+      drawAxisTag(slY, labels.sl, '#ef5350');
+      drawAxisTag(entryY, labels.entry, '#2962ff');
+      drawAxisTag(tpY, labels.tp, '#26a69a');
     }
 
-    // --- SCREENSHOT / CAMERA FUNCTIONS ---
-    function loadChartImage(event) {
+    function drawBrokerChart() {
+      const canvas = document.getElementById('brokerCanvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const rightAxisX = w - 90;
+
+      // Broker dark background
+      ctx.fillStyle = '#131722';
+      ctx.fillRect(0, 0, w, h);
+
+      const pair = document.getElementById('pairSelect').value;
+      const specs = getPairSpecs(pair);
+
+      let allHighs = candles.map(c => c.high);
+      let allLows = candles.map(c => c.low);
+      if (activeSetup) {
+        allHighs.push(activeSetup.sl, activeSetup.tp);
+        allLows.push(activeSetup.sl, activeSetup.tp);
+      }
+
+      const maxP = Math.max(...allHighs);
+      const minP = Math.min(...allLows);
+      const pad = (maxP - minP) * 0.12 || specs.step;
+      const topP = maxP + pad;
+      const botP = minP - pad;
+      const toY = (p) => h - ((p - botP) / (topP - botP)) * h;
+
+      // Grid lines & Right Price Scale labels
+      ctx.strokeStyle = '#1e222d';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#787b86';
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 1; i <= 6; i++) {
+        const y = (h / 7) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(rightAxisX, y); ctx.stroke();
+        const priceAtY = topP - (i / 7) * (topP - botP);
+        ctx.fillText(priceAtY.toFixed(specs.dec), rightAxisX + 8, y);
+      }
+
+      // Price Axis Vertical Divider
+      ctx.strokeStyle = '#2a2e39';
+      ctx.beginPath(); ctx.moveTo(rightAxisX, 0); ctx.lineTo(rightAxisX, h); ctx.stroke();
+
+      // Draw Candlesticks (leave right space for future candles & SL/TP box)
+      const candlesZoneW = rightAxisX - 115;
+      const slotW = (candlesZoneW - 16) / candles.length;
+      const bodyW = Math.max(5, slotW * 0.65);
+      let lastX = 20;
+
+      candles.forEach((c, i) => {
+        const x = 12 + i * slotW + slotW / 2;
+        lastX = x;
+        const isUp = c.close >= c.open;
+        const color = isUp ? '#26a69a' : '#ef5350';
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.5;
+
+        // Wick
+        ctx.beginPath();
+        ctx.moveTo(x, toY(c.high));
+        ctx.lineTo(x, toY(c.low));
+        ctx.stroke();
+
+        // Body
+        const yO = toY(c.open), yC = toY(c.close);
+        ctx.fillRect(x - bodyW / 2, Math.min(yO, yC), bodyW, Math.max(2, Math.abs(yC - yO)));
+      });
+
+      // Live current price dashed line & tag
+      const lastCandle = candles[candles.length - 1];
+      const curY = toY(lastCandle.close);
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = lastCandle.close >= lastCandle.open ? '#26a69a' : '#ef5350';
+      ctx.beginPath(); ctx.moveTo(0, curY); ctx.lineTo(rightAxisX, curY); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = lastCandle.close >= lastCandle.open ? '#26a69a' : '#ef5350';
+      ctx.fillRect(rightAxisX + 2, curY - 10, 84, 20);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(lastCandle.close.toFixed(specs.dec), rightAxisX + 44, curY);
+
+      // Draw SL / TP Box ONLY after Analyze button was clicked
+      if (activeSetup) {
+        drawRiskRewardBox(
+          ctx,
+          lastX + 6,
+          85,
+          toY(activeSetup.entry),
+          toY(activeSetup.sl),
+          toY(activeSetup.tp),
+          toY(activeSetup.zTop),
+          toY(activeSetup.zBot),
+          activeSetup.isShort,
+          {
+            entry: activeSetup.entry.toFixed(specs.dec),
+            sl: activeSetup.sl.toFixed(specs.dec),
+            tp: activeSetup.tp.toFixed(specs.dec)
+          },
+          rightAxisX
+        );
+      }
+    }
+
+    function loadUserPhoto(event) {
       const file = event.target.files[0];
       if (!file) return;
-      document.getElementById('camResult').style.display = 'none';
+      mode = 'photo';
+      activeSetup = null;
+      document.getElementById('setupCard').style.display = 'none';
+
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
           uploadedImg = img;
-          const canvas = document.getElementById('camCanvas');
-          const ctx = canvas.getContext('2d');
+          const canvas = document.getElementById('brokerCanvas');
           canvas.width = img.width;
           canvas.height = img.height;
-          ctx.drawImage(img, 0, 0);
-          canvas.style.display = 'block';
+          canvas.getContext('2d').drawImage(img, 0, 0);
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function analyzePhotoSetup() {
-      if (!uploadedImg) {
-        alert('Please tap "Take Picture" or "Upload Screenshot" first.');
-        return;
-      }
-      const highP = parseFloat(document.getElementById('highPrice').value);
-      const lowP = parseFloat(document.getElementById('lowPrice').value);
-      if (!highP || !lowP || highP <= lowP) {
-        alert('Enter the Top Price and Bottom Price visible on the right price axis of your chart.');
-        return;
-      }
+    function runAnalysis() {
+      const pair = document.getElementById('pairSelect').value;
+      const specs = getPairSpecs(pair);
+      const lots = parseFloat(document.getElementById('lotSize').value) || 0.1;
+      const dirMode = document.getElementById('tradeDir').value;
 
-      const canvas = document.getElementById('camCanvas');
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(uploadedImg, 0, 0);
+      if (mode === 'broker') {
+        const last = candles[candles.length - 1];
+        const maxP = Math.max(...candles.map(c => c.high));
+        const minP = Math.min(...candles.map(c => c.low));
+        const midP = (maxP + minP) / 2;
 
-      const w = canvas.width, h = canvas.height;
-      // Detect background brightness (supports both white TradingView & dark MT5 backgrounds)
-      const bgSample = ctx.getImageData(Math.floor(w * 0.15), Math.floor(h * 0.15), 1, 1).data;
-      const isLightBg = (bgSample[0] + bgSample[1] + bgSample[2]) > 380;
+        const isShort = dirMode === 'sell' ? true : (dirMode === 'buy' ? false : last.close >= midP);
+        const entry = last.close;
+        const swingHigh = Math.max(...candles.slice(-10).map(c => c.high));
+        const swingLow = Math.min(...candles.slice(-10).map(c => c.low));
 
-      const xStart = Math.floor(w * 0.08);
-      const xEnd = Math.floor(w * 0.78);
-      const yStart = Math.floor(h * 0.08);
-      const yEnd = Math.floor(h * 0.92);
-      const imgData = ctx.getImageData(0, 0, w, h).data;
-
-      let minY = yEnd, maxY = yStart;
-      let lastCandleX = Math.floor(w * 0.5);
-      let lastCandleY = (yStart + yEnd) / 2;
-      let recentHighY = yEnd, recentLowY = yStart;
-      const recentStartX = xStart + (xEnd - xStart) * 0.65;
-
-      for (let x = xStart; x < xEnd; x += 2) {
-        let colYSum = 0, hits = 0;
-        for (let y = yStart; y < yEnd; y += 2) {
-          const i = (y * w + x) * 4;
-          const r = imgData[i], g = imgData[i + 1], b = imgData[i + 2];
-
-          // Detect dark/colored candle pixels on light background OR bright/colored pixels on dark background
-          const isCandle = isLightBg
-            ? (r < 110 && g < 110 && b < 110) || (g > r + 25 && g > 80) || (r > g + 35 && r > 110)
-            : (g > r + 25 && g > 90) || (r > g + 30 && r > 100) || (r > 180 && g > 180 && b > 180);
-
-          if (isCandle) {
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-            if (x >= recentStartX) {
-              if (y < recentHighY) recentHighY = y;
-              if (y > recentLowY) recentLowY = y;
-            }
-            colYSum += y;
-            hits++;
-          }
+        let sl, tp, zTop, zBot;
+        if (isShort) {
+          sl = Math.max(swingHigh, entry + specs.step * 1.4);
+          const risk = sl - entry;
+          tp = entry - risk * 2.5;
+          zTop = sl + risk * 0.35;
+          zBot = sl - risk * 0.25;
+        } else {
+          sl = Math.min(swingLow, entry - specs.step * 1.4);
+          const risk = entry - sl;
+          tp = entry + risk * 2.5;
+          zTop = sl + risk * 0.25;
+          zBot = sl - risk *           zBot = sl - risk * 0.35;
         }
-        if (hits > 2) {
-          lastCandleX = x;
-          lastCandleY = colYSum / hits;
-        }
-      }
 
-      const mode = document.getElementById('camMode').value;
-      // If price bounced up from low into upper half (like EURUSD pullback), favor Short at supply; otherwise follow trend
-      const midChartY = (minY + maxY) / 2;
-      const isShort = mode === 'sell' ? true : (mode === 'buy' ? false : (lastCandleY < midChartY));
-
-      const span = highP - lowP;
-      const toPrice = (y) => highP - ((y - yStart) / (yEnd - yStart)) * span;
-      const toY = (p) => yStart + ((highP - p) / span) * (yEnd - yStart);
-
-      const entryPrice = toPrice(lastCandleY);
-      let slPrice, tpPrice, zoneTopY, zoneBotY;
-
-      if (isShort) {
-        const swingHigh = toPrice(Math.min(recentHighY, lastCandleY - (yEnd - yStart) * 0.05));
-        slPrice = Math.min(highP, swingHigh + span * 0.02);
-        const risk = Math.max(slPrice - entryPrice, span * 0.04);
-        slPrice = entryPrice + risk;
-        tpPrice = Math.max(lowP, entryPrice - risk * 2.5);
-        zoneTopY = toY(slPrice + risk * 0.35);
-        zoneBotY = toY(slPrice - risk * 0.25);
+        activeSetup = { isShort, entry, sl, tp, zTop, zBot };
+        drawBrokerChart();
+        showResultCard(isShort, entry, sl, tp, specs, lots);
       } else {
-        const swingLow = toPrice(Math.max(recentLowY, lastCandleY + (yEnd - yStart) * 0.05));
-        slPrice = Math.max(lowP, swingLow - span * 0.02);
-        const risk = Math.max(entryPrice - slPrice, span * 0.04);
-        slPrice = entryPrice - risk;
-        tpPrice = Math.min(highP, entryPrice + risk * 2.5);
-        zoneTopY = toY(slPrice + risk * 0.25);
-        zoneBotY = toY(slPrice - risk * 0.35);
+        if (!uploadedImg) { alert('Please take a picture or upload a chart screenshot first.'); return; }
+        const highP = parseFloat(document.getElementById('imgHigh').value);
+        const lowP = parseFloat(document.getElementById('imgLow').value);
+        if (!highP || !lowP || highP <= lowP) {
+          alert('Enter the Top Price and Bottom Price visible on the right side of your screenshot.');
+          return;
+        }
+
+        const canvas = document.getElementById('brokerCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(uploadedImg, 0, 0);
+
+        const w = canvas.width, h = canvas.height;
+        const bg = ctx.getImageData(Math.floor(w * 0.15), Math.floor(h * 0.15), 1, 1).data;
+        const isLight = (bg[0] + bg[1] + bg[2]) > 380;
+
+        const xStart = Math.floor(w * 0.08), xEnd = Math.floor(w * 0.78);
+        const yStart = Math.floor(h * 0.08), yEnd = Math.floor(h * 0.92);
+        const data = ctx.getImageData(0, 0, w, h).data;
+
+        let minY = yEnd, maxY = yStart, lastX = Math.floor(w * 0.5), lastY = (yStart + yEnd) / 2;
+        for (let x = xStart; x < xEnd; x += 2) {
+          let sumY = 0, hits = 0;
+          for (let y = yStart; y < yEnd; y += 2) {
+            const i = (y * w + x) * 4;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const hit = isLight
+              ? (r < 110 && g < 110 && b < 110) || (g > r + 25 && g > 80) || (r > g + 35 && r > 110)
+              : (g > r + 25 && g > 90) || (r > g + 30 && r > 100);
+            if (hit) {
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+              sumY += y; hits++;
+            }
+          }
+          if (hits > 2) { lastX = x; lastY = sumY / hits; }
+        }
+
+        const isShort = dirMode === 'sell' ? true : (dirMode === 'buy' ? false : lastY < (minY + maxY) / 2);
+        const span = highP - lowP;
+        const toPrice = (y) => highP - ((y - yStart) / (yEnd - yStart)) * span;
+        const toY = (p) => yStart + ((highP - p) / span) * (yEnd - yStart);
+
+        const entry = toPrice(lastY);
+        const risk = span * 0.08;
+        const sl = isShort ? Math.min(highP, entry + risk) : Math.max(lowP, entry - risk);
+        const tp = isShort ? Math.max(lowP, entry - risk * 2.5) : Math.min(highP, entry + risk * 2.5);
+
+        drawRiskRewardBox(
+          ctx,
+          lastX,
+          Math.max(50, w * 0.15),
+          toY(entry),
+          toY(sl),
+          toY(tp),
+          toY(sl + risk * 0.3),
+          toY(sl - risk * 0.3),
+          isShort,
+          { entry: entry.toFixed(specs.dec), sl: sl.toFixed(specs.dec), tp: tp.toFixed(specs.dec) },
+          w - 90
+        );
+        showResultCard(isShort, entry, sl, tp, specs, lots);
       }
-
-      const pair = document.getElementById('camPair').value.trim().toUpperCase();
-      const cfg = getPairConfig(pair);
-      const lots = parseFloat(document.getElementById('camLots').value) || 0.1;
-
-      const boxWidth = Math.min(w * 0.16, (w * 0.82) - lastCandleX);
-      drawPositionOverlay(
-        ctx,
-        lastCandleX,
-        Math.max(45, boxWidth),
-        toY(entryPrice),
-        toY(slPrice),
-        toY(tpPrice),
-        zoneTopY,
-        zoneBotY,
-        isShort,
-        {
-          entry: entryPrice.toFixed(cfg.dec),
-          sl: slPrice.toFixed(cfg.dec),
-          tp: tpPrice.toFixed(cfg.dec)
-        },
-        w
-      );
-
-      const profit = Math.abs(tpPrice - entryPrice) * cfg.pipMult * cfg.pipVal * lots;
-      const loss = Math.abs(slPrice - entryPrice) * cfg.pipMult * cfg.pipVal * lots;
-      const rr = (Math.abs(tpPrice - entryPrice) / Math.abs(slPrice - entryPrice)).toFixed(1);
-
-      const badge = document.getElementById('camBadge');
-      badge.textContent = isShort ? 'SHORT SETUP (SELL ZONE)' : 'LONG SETUP (BUY ZONE)';
-      badge.className = isShort ? 'badge sell' : 'badge buy';
-      document.getElementById('camText').textContent = isShort
-        ? `Supply zone mapped above ${slPrice.toFixed(cfg.dec)}. Short entry at ${entryPrice.toFixed(cfg.dec)} targeting ${tpPrice.toFixed(cfg.dec)}.`
-        : `Demand zone mapped below ${slPrice.toFixed(cfg.dec)}. Long entry at ${entryPrice.toFixed(cfg.dec)} targeting ${tpPrice.toFixed(cfg.dec)}.`;
-
-      document.getElementById('cEntry').textContent = entryPrice.toFixed(cfg.dec);
-      document.getElementById('cSl').textContent = slPrice.toFixed(cfg.dec);
-      document.getElementById('cTp').textContent = tpPrice.toFixed(cfg.dec);
-      document.getElementById('cRr').textContent = `1 : ${rr}`;
-      document.getElementById('cProfit').textContent = `+$${profit.toFixed(2)}  /  -$${loss.toFixed(2)}`;
-      document.getElementById('camResult').style.display = 'block';
     }
 
-    // --- LIVE CANDLESTICK CHART FUNCTIONS ---
-    function initLiveCandles() {
-      liveAnalyzed = false;
-      document.getElementById('liveResult').style.display = 'none';
-      const pair = document.getElementById('livePair').value;
-      const cfg = getPairConfig(pair);
-      candles = [];
-      let price = cfg.base;
-      // Create a realistic drop + pullback structure like the EURUSD screenshot
-      for (let i = 0; i < 32; i++) {
-        const open = price;
-        const bias = i < 20 ? -0.22 : 0.25;
-        const move = (Math.random() - 0.5 + bias) * cfg.step;
-        const close = open + move;
-        const high = Math.max(open, close) + Math.random() * cfg.step * 0.65;
-        const low = Math.min(open, close) - Math.random() * cfg.step * 0.65;
-        candles.push({ open, high, low, close });
-        price = close;
-      }
-      document.getElementById('livePriceTag').textContent = price.toFixed(cfg.dec);
-      drawLiveChart(false);
+    function showResultCard(isShort, entry, sl, tp, specs, lots) {
+      const profit = Math.abs(tp - entry) * specs.pipMult * specs.pipVal * lots;
+      const loss = Math.abs(sl - entry) * specs.pipMult * specs.pipVal * lots;
+      const badge = document.getElementById('setupBadge');
+      badge.textContent = isShort ? 'SHORT SETUP (SELL)' : 'LONG SETUP (BUY)';
+      badge.className = isShort ? 'badge badge-sell' : 'badge badge-buy';
+      document.getElementById('outEntry').textContent = entry.toFixed(specs.dec);
+      document.getElementById('outSl').textContent = sl.toFixed(specs.dec);
+      document.getElementById('outTp').textContent = tp.toFixed(specs.dec);
+      document.getElementById('outProfit').textContent = `+$${profit.toFixed(2)}`;
+      document.getElementById('outLoss').textContent = `-$${loss.toFixed(2)}`;
+      document.getElementById('setupCard').style.display = 'block';
     }
 
-    function stepCandle() {
-      const pair = document.getElementById('livePair').value;
-      const cfg = getPairConfig(pair);
-      const last = candles[candles.length - 1];
-      const open = last.close;
-      const close = open + (Math.random() - 0.5) * cfg.step;
-      const high = Math.max(open, close) + Math.random() * cfg.step * 0.5;
-      const low = Math.min(open, close) - Math.random() * cfg.step * 0.5;
-      candles.shift();
-      candles.push({ open, high, low, close });
-      document.getElementById('livePriceTag').textContent = close.toFixed(cfg.dec);
-      drawLiveChart(liveAnalyzed);
-      if (liveAnalyzed) analyzeLiveSetup();
-    }
-
-    function analyzeLiveSetup() {
-      liveAnalyzed = true;
-      drawLiveChart(true);
-      document.getElementById('liveResult').style.display = 'block';
-    }
-
-    func
+    resetMarket();
+    startLiveTicks();
+  </script>
+</body>
+</html>
