@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forex Market Analyzer</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
+    h1 { font-size: 1.4rem; margin: 0 0 16px; color: #38bdf8; text-align: center; }
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    h2 { font-size: 1.05rem; margin: 0 0 12px; color: #e2e8f0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.95rem; }
+    button { width: 100%; padding: 12px; margin-top: 12px; border: none; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    button:active { opacity: 0.9; }
+    .btn-clear { background: #334155; color: #f8fafc; margin-top: 8px; padding: 8px; font-size: 0.85rem; }
+    .result-box { margin-top: 12px; padding: 12px; border-radius: 8px; background: #0f172a; display: flex; justify-content: space-between; align-items: center; }
+    .profit { color: #4ade80; font-weight: 700; }
+    .loss { color: #f87171; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; }
+    .del-btn { background: #ef4444; color: white; border: none; border-radius: 4px; padding: 4px 8px; width: auto; margin: 0; font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <h1>Forex Market Analyzer</h1>
+
+  <div class="card">
+    <h2>1. Analyze Pair & Calculate P/L</h2>
+    <div class="grid">
+      <div>
+        <label>Currency Pair</label>
+        <input type="text" id="pair" value="EUR/USD" placeholder="e.g. XAU/USD" />
+      </div>
+      <div>
+        <label>Direction</label>
+        <select id="direction">
+          <option value="buy">Buy (Long)</option>
+          <option value="sell">Sell (Short)</option>
+        </select>
+      </div>
+      <div>
+        <label>Entry Price</label>
+        <input type="number" id="entry" step="any" placeholder="1.0850" />
+      </div>
+      <div>
+        <label>Current / Exit Price</label>
+        <input type="number" id="exit" step="any" placeholder="1.0920" />
+      </div>
+      <div style="grid-column: span 2;">
+        <label>Lot Size (Standard = 1.0, Mini = 0.1, Micro = 0.01)</label>
+        <input type="number" id="lots" step="any" value="0.10" />
+      </div>
+    </div>
+    <button onclick="analyzeTrade()">Calculate & Add to List</button>
+
+    <div class="result-box" id="summary" style="display:none;">
+      <div>
+        <div style="font-size:0.8rem; color:#94a3b8;">Price Change</div>
+        <div id="pctOut" style="font-size:1.1rem; font-weight:700;">0.00%</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.8rem; color:#94a3b8;">Est. Profit / Loss</div>
+        <div id="plOut" style="font-size:1.1rem;">$0.00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Price Change Comparison (%)</h2>
+    <canvas id="priceChart" height="180"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>3. Tracked Pairs List</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Pair</th>
+          <th>Entry → Exit</th>
+          <th>Change</th>
+          <th>P/L</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="watchlist"></tbody>
+    </table>
+    <button class="btn-clear" onclick="clearAll()">Clear All</button>
+  </div>
+
+  <script>
+    let trades = JSON.parse(localStorage.getItem('fxTrades')) || [
+      { pair: 'EUR/USD', direction: 'buy', entry: 1.0820, exit: 1.0895, lots: 0.1 },
+      { pair: 'GBP/USD', direction: 'sell', entry: 1.2710, exit: 1.2640, lots: 0.1 },
+      { pair: 'USD/JPY', direction: 'buy', entry: 154.20, exit: 153.50, lots: 0.1 }
+    ];
+
+    let chart;
+
+    function calcStats(t) {
+      const diff = t.direction === 'buy' ? (t.exit - t.entry) : (t.entry - t.exit);
+      const pct = ((diff / t.entry) * 100);
+      const isJpy = t.pair.toUpperCase().includes('JPY');
+      const isGold = t.pair.toUpperCase().includes('XAU');
+      const pipMultiplier = isGold ? 10 : (isJpy ? 100 : 10000);
+      const pips = diff * pipMultiplier;
+      const pipValue = isGold ? 10 : (isJpy ? 6.5 : 10);
+      const pl = pips * pipValue * t.lots;
+      return { pct, pl };
+    }
+
+    function analyzeTrade() {
+      const pair = document.getElementById('pair').value.trim().toUpperCase() || 'EUR/USD';
+      const direction = document.getElementById('direction').value;
+      const entry = parseFloat(document.getElementById('entry').value);
+      const exit = parseFloat(document.getElementById('exit').value);
+      const lots = parseFloat(document.getElementById('lots').value) || 0.1;
+
+      if (!entry || !exit) {
+        alert('Please enter both Entry and Exit prices.');
+        return;
+      }
+
+      const trade = { pair, direction, entry, exit, lots };
+      const { pct, pl } = calcStats(trade);
+
+      document.getElementById('summary').style.display = 'flex';
+      const pctEl = document.getElementById('pctOut');
+      const plEl = document.getElementById('plOut');
+
+      pctEl.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+      pctEl.className = pct >= 0 ? 'profit' : 'loss';
+
+      plEl.textContent = (pl >= 0 ? '+$' : '-$') + Math.abs(pl).toFixed(2);
+      plEl.className = pl >= 0 ? 'profit' : 'loss';
+
+      trades.unshift(trade);
+      saveAndRender();
+    }
+
+    function removeTrade(index) {
+      trades.splice(index, 1);
+      saveAndRender();
+    }
+
+    function clearAll() {
+      trades = [];
+      saveAndRender();
+    }
+
+    function saveAndRender() {
+      localStorage.setItem('fxTrades', JSON.stringify(trades));
+      const tbody = document.getElementById('watchlist');
+      tbody.innerHTML = '';
+
+      trades.forEach((t, i) => {
+        const { pct, pl } = calcStats(t);
+        const cls = pl >= 0 ? 'profit' : 'loss';
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${t.pair}</strong><br><span style="font-size:0.7rem;color:#94a3b8;">${t.direction.toUpperCase()} (${t.lots})</span></td>
+            <td>${t.entry} → ${t.exit}</td>
+            <td class="${cls}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td>
+            <td class="${cls}">${pl >= 0 ? '+$' : '-$'}${Math.abs(pl).toFixed(2)}</td>
+            <td><button class="del-btn" onclick="removeTrade(${i})">X</button></td>
+          </tr>
+        `;
+      });
+
+      renderChart();
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('priceChart').getContext('2d');
+      const labels = trades.map(t => t.pair);
+      const data = trades.map(t => calcStats(t).pct.toFixed(2));
+      const colors = data.map(v => v >= 0 ? '#4ade80' : '#f87171');
+
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: '% Gain / Loss',
+            data,
+            backgroundColor: colors,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
+            y: { ticks: { color: '#cbd5e1' }, grid: { color: '#334155' } }
+          }
+        }
+      });
+    }
+
+    saveAndRender();
+  </script>
+</body>
+</html>
