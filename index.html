@@ -3,157 +3,353 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EURUSD • 5 • FXCM</title>
+  <title>MetaTrader 5 WebTerminal • Pro Analyzer</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #ffffff; color: #131722; display: flex; flex-direction: column; height: 100vh; }
-    .header { padding: 10px 14px; font-size: 0.9rem; font-weight: 600; color: #131722; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f0f3fa; }
-    .header select { border: none; font-weight: 700; font-size: 0.92rem; background: transparent; color: #131722; outline: none; }
-    .chart-box { flex: 1; position: relative; width: 100%; overflow: hidden; }
-    canvas { width: 100%; height: 100%; display: block; }
-    .bar { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; padding: 10px; background: #f8fafd; border-top: 1px solid #e0e3eb; }
-    .btn { padding: 12px 6px; border: none; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer; text-align: center; display: flex; align-items: center; justify-content: center; gap: 4px; }
-    .btn-analyze { background: #089981; color: #ffffff; }
-    .btn-cam { background: #ffffff; color: #131722; border: 1px solid #d1d4dc; }
-    .btn-cam input { display: none; }
+    body { margin: 0; background: #131722; color: #d1d4dc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+    /* MT5 Top Menu & Toolbar */
+    .mt5-top { display: flex; align-items: center; justify-content: space-between; background: #1e222d; border-bottom: 1px solid #2a2e39; padding: 6px 10px; gap: 6px; flex-wrap: wrap; }
+    .tool-grp { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .tbtn { background: #2a2e39; border: 1px solid #363a45; color: #d1d4dc; padding: 5px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+    .tbtn.active { background: #2962ff; color: #fff; border-color: #2962ff; }
+    .tbtn-analyze { background: #089981; color: #fff; border-color: #089981; }
+    .tbtn-cam { background: #1e222d; color: #38bdf8; border-color: #38bdf8; }
+    .tbtn-cam input { display: none; }
+
+    /* Main Workspace (Market Watch + Chart + Order Panel) */
+    .workspace { display: flex; flex: 1; overflow: hidden; }
+    .market-watch { width: 230px; background: #1e222d; border-right: 1px solid #2a2e39; display: flex; flex-direction: column; font-size: 0.78rem; }
+    .panel-hdr { padding: 7px 10px; background: #131722; font-weight: 700; color: #787b86; border-bottom: 1px solid #2a2e39; display: flex; justify-content: space-between; }
+    .mw-table { width: 100%; border-collapse: collapse; }
+    .mw-table th { text-align: left; padding: 6px 8px; color: #787b86; font-size: 0.7rem; border-bottom: 1px solid #2a2e39; }
+    .mw-table td { padding: 7px 8px; border-bottom: 1px solid #252934; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .mw-table tr.active { background: #2a2e39; }
+
+    /* Navigator Tree */
+    .navigator { border-top: 1px solid #2a2e39; padding: 8px; flex: 1; overflow-y: auto; }
+    .nav-item { padding: 5px 6px; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; font-size: 0.76rem; }
+    .nav-item:hover { background: #2a2e39; }
+
+    /* Center Chart Container */
+    .center-col { flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+    .ohlc-bar { padding: 4px 10px; font-size: 0.72rem; color: #94a3b8; background: #131722; display: flex; justify-content: space-between; border-bottom: 1px solid #1e222d; }
+    .chart-area { flex: 1; position: relative; width: 100%; }
+    canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+    /* One-Click Trading Overlay (Top Left of Chart like MT5) */
+    .one-click { position: absolute; top: 8px; left: 8px; background: rgba(30, 34, 45, 0.92); border: 1px solid #363a45; border-radius: 5px; display: flex; overflow: hidden; z-index: 5; }
+    .oc-sell { background: #ef5350; color: #fff; border: none; padding: 5px 10px; font-weight: 800; font-size: 0.75rem; cursor: pointer; }
+    .oc-lot { width: 52px; background: #131722; color: #fff; border: none; text-align: center; font-weight: 700; font-size: 0.78rem; }
+    .oc-buy { background: #2962ff; color: #fff; border: none; padding: 5px 10px; font-weight: 800; font-size: 0.75rem; cursor: pointer; }
+
+    /* Photo Price Scale Bar (Shows when Photo/Screenshot loaded) */
+    .photo-bar { display: none; background: #1e222d; padding: 6px 10px; border-bottom: 1px solid #2a2e39; gap: 8px; align-items: center; font-size: 0.75rem; }
+    .photo-bar input { width: 85px; background: #131722; border: 1px solid #363a45; color: #fff; padding: 4px 6px; border-radius: 4px; }
+
+    /* Bottom MT5 Toolbox (Trade, History, News, Journal) */
+    .toolbox { height: 145px; background: #1e222d; border-top: 1px solid #2a2e39; display: flex; flex-direction: column; }
+    .tb-tabs { display: flex; background: #131722; border-bottom: 1px solid #2a2e39; }
+    .tb-tab { padding: 6px 12px; font-size: 0.75rem; font-weight: 700; color: #787b86; cursor: pointer; border: none; background: transparent; }
+    .tb-tab.active { color: #fff; border-bottom: 2px solid #2962ff; }
+    .tb-body { flex: 1; overflow-y: auto; padding: 6px 10px; font-size: 0.75rem; }
+    .pos-table { width: 100%; border-collapse: collapse; }
+    .pos-table th { text-align: left; color: #787b86; padding: 4px; border-bottom: 1px solid #2a2e39; }
+    .pos-table td { padding: 5px 4px; border-bottom: 1px solid #252934; }
+    .close-x { background: #ef5350; color: #fff; border: none; border-radius: 3px; padding: 2px 6px; cursor: pointer; font-size: 0.7rem; }
+
+    @media (max-width: 768px) {
+      .market-watch { display: none; }
+      .toolbox { height: 125px; }
+    }
   </style>
 </head>
 <body>
-  <div class="header">
-    <select id="pair" onchange="initChart()">
-      <option value="EURUSD">EURUSD • 5 • FXCM</option>
-      <option value="XAUUSD">XAUUSD • 5 • FXCM</option>
-      <option value="GBPUSD">GBPUSD • 5 • FXCM</option>
-      <option value="USDJPY">USDJPY • 5 • FXCM</option>
-    </select>
-    <span id="liveTxt" style="font-size:0.82rem; color:#787b86;">Live</span>
+
+  <!-- TOP MT5 TOOLBAR -->
+  <div class="mt5-top">
+    <div class="tool-grp">
+      <select id="symSelect" class="tbtn" onchange="switchSymbol(this.value)">
+        <option value="EURUSD">EURUSD</option>
+        <option value="XAUUSD">XAUUSD</option>
+        <option value="GBPUSD">GBPUSD</option>
+        <option value="USDJPY">USDJPY</option>
+        <option value="BTCUSD">BTCUSD</option>
+      </select>
+      <button class="tbtn" onclick="setTF(this,1)">M1</button>
+      <button class="tbtn active" onclick="setTF(this,5)">M5</button>
+      <button class="tbtn" onclick="setTF(this,15)">M15</button>
+      <button class="tbtn" onclick="setTF(this,60)">H1</button>
+      <button class="tbtn" onclick="setTF(this,240)">H4</button>
+      <button class="tbtn" onclick="setTF(this,1440)">D1</button>
+    </div>
+
+    <div class="tool-grp">
+      <button class="tbtn active" id="btnCandles" onclick="setChartType('candles')">Candles</button>
+      <button class="tbtn" id="btnLine" onclick="setChartType('line')">Line</button>
+      <button class="tbtn active" id="btnInd" onclick="toggleIndicators()">EMA/BB/RSI</button>
+      <button class="tbtn" onclick="addHLine()">+ H-Line</button>
+    </div>
+
+    <div class="tool-grp">
+      <button class="tbtn tbtn-analyze" onclick="runAnalyze()">⚡ Analyze</button>
+      <label class="tbtn tbtn-cam">📷 Picture<input type="file" accept="image/*" capture="environment" onchange="loadUserImg(event)" /></label>
+      <label class="tbtn tbtn-cam">🖼️ Screenshot<input type="file" accept="image/*" onchange="loadUserImg(event)" /></label>
+    </div>
   </div>
 
-  <div class="chart-box">
-    <canvas id="cv"></canvas>
+  <!-- PHOTO / SCREENSHOT PRICE CALIBRATION BAR -->
+  <div id="photoBar" class="photo-bar">
+    <span>Chart Top Price:</span><input type="number" id="pTop" step="any" placeholder="1.06960" />
+    <span>Bottom Price:</span><input type="number" id="pBot" step="any" placeholder="1.06701" />
+    <button class="tbtn" onclick="exitPhotoMode()">Back to Live Chart</button>
   </div>
 
-  <div class="bar">
-    <button class="btn btn-analyze" onclick="analyze()">Analyze</button>
-    <label class="btn btn-cam">📷 Picture<input type="file" accept="image/*" capture="environment" onchange="loadImg(event)" /></label>
-    <label class="btn btn-cam">🖼️ Screenshot<input type="file" accept="image/*" onchange="loadImg(event)" /></label>
+  <!-- MAIN WORKSPACE -->
+  <div class="workspace">
+    <!-- LEFT SIDEBAR: MARKET WATCH & NAVIGATOR -->
+    <div class="market-watch">
+      <div class="panel-hdr"><span>Market Watch</span><span>Live</span></div>
+      <table class="mw-table">
+        <thead><tr><th>Symbol</th><th>Bid</th><th>Ask</th></tr></thead>
+        <tbody id="mwBody"></tbody>
+      </table>
+      <div class="navigator">
+        <div class="mw-title" style="color:#787b86;font-weight:700;margin-bottom:6px;">NAVIGATOR</div>
+        <div class="nav-item"><span>📁 Accounts</span><span>Demo #84920</span></div>
+        <div class="nav-item" onclick="toggleIndicators()"><span>📈 EMA (20, 50)</span><span id="stEma">ON</span></div>
+        <div class="nav-item" onclick="toggleIndicators()"><span>📊 Bollinger (20,2)</span><span id="stBb">ON</span></div>
+        <div class="nav-item" onclick="toggleIndicators()"><span>📉 RSI (14) + MACD</span><span id="stRsi">ON</span></div>
+        <div class="nav-item" onclick="runAnalyze()"><span>⚡ Confluence Scanner</span><span>READY</span></div>
+      </div>
+    </div>
+
+    <!-- CENTER CHART -->
+    <div class="center-col">
+      <div class="ohlc-bar">
+        <span id="ohlcTxt">EURUSD, M5 • O: - H: - L: - C: -</span>
+        <span id="confluenceTxt" style="color:#089981;font-weight:700;">Live Market Feed Active</span>
+      </div>
+      <div class="chart-area">
+        <div class="one-click">
+          <button class="oc-sell" onclick="placeOrder('SELL')">SELL<br><span id="ocBid">-</span></button>
+          <input type="number" id="lotInput" class="oc-lot" value="0.10" step="0.01" />
+          <button class="oc-buy" onclick="placeOrder('BUY')">BUY<br><span id="ocAsk">-</span></button>
+        </div>
+        <canvas id="mt5Canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM MT5 TOOLBOX -->
+  <div class="toolbox">
+    <div class="tb-tabs">
+      <button class="tb-tab active" onclick="switchTab(this,'trade')">Trade</button>
+      <button class="tb-tab" onclick="switchTab(this,'history')">History</button>
+      <button class="tb-tab" onclick="switchTab(this,'journal')">Journal</button>
+    </div>
+    <div id="tbContent" class="tb-body"></div>
   </div>
 
   <script>
-    const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-    let candles = [], analyzed = false, userImg = null, sec = 281;
+    const cv = document.getElementById('mt5Canvas'), ctx = cv.getContext('2d');
+    const symbols = {
+      EURUSD: { price: 1.08450, spread: 0.00012, dec: 5, mult: 10000, val: 10 },
+      XAUUSD: { price: 2648.50, spread: 0.35, dec: 2, mult: 10, val: 10 },
+      GBPUSD: { price: 1.26820, spread: 0.00015, dec: 5, mult: 10000, val: 10 },
+      USDJPY: { price: 154.350, spread: 0.018, dec: 3, mult: 100, val: 6.5 },
+      BTCUSD: { price: 96400.0, spread: 18.0, dec: 1, mult: 1, val: 1 }
+    };
 
-    function cfg() {
-      const p = document.getElementById('pair').value;
-      if (p === 'XAUUSD') return { base: 2650.00, step: 2.2, dec: 2 };
-      if (p === 'USDJPY') return { base: 154.500, step: 0.14, dec: 3 };
-      if (p === 'GBPUSD') return { base: 1.26900, step: 0.0009, dec: 5 };
-      return { base: 1.06955, step: 0.00024, dec: 5 };
+    let curSym = 'EURUSD', tf = 5, chartType = 'candles', showInd = true;
+    let candles = [], hLines = [], analysis = null, userImg = null;
+    let balance = 10000.00, positions = [], history = [], logs = ['MT5 WebTerminal initialized.'];
+    let activeTab = 'trade', mouseX = -1, mouseY = -1;
+
+    function logMsg(m) {
+      logs.unshift(`[${new Date().toLocaleTimeString()}] ${m}`);
+      if (activeTab === 'journal') renderToolbox();
     }
 
-    function resize() {
-      cv.width = cv.parentElement.clientWidth * 2;
-      cv.height = cv.parentElement.clientHeight * 2;
-      draw();
+    async function fetchLiveSpot(sym) {
+      try {
+        if (sym === 'XAUUSD') {
+          const r = await fetch('https://gold-api.com');
+          const d = await r.json();
+          if (d && d.price) return parseFloat(d.price);
+        } else if (sym === 'BTCUSD') {
+          const r = await fetch('https://coindesk.com');
+          const d = await r.json();
+          if (d?.bpi?.USD?.rate_float) return parseFloat(d.bpi.USD.rate_float);
+        } else {
+          const r = await fetch(`https://er-api.com{sym.slice(0,3)}`);
+          const d = await r.json();
+          if (d?.rates?.[sym.slice(3,6)]) return parseFloat(d.rates[sym.slice(3,6)]);
+        }
+      } catch (e) {}
+      return null;
     }
-    window.addEventListener('resize', resize);
 
-    function initChart() {
-      userImg = null; analyzed = false;
-      const s = cfg(); candles = []; let p = s.base;
-      for (let i = 0; i < 42; i++) {
-        const o = p, drift = i < 28 ? -0.22 : 0.26;
-        const c = o + (Math.random() - 0.5 + drift) * s.step;
-        candles.push({ o, h: Math.max(o, c) + Math.random() * s.step * 0.7, l: Math.min(o, c) - Math.random() * s.step * 0.7, c });
+    async function initCandles() {
+      const s = symbols[curSym];
+      const live = await fetchLiveSpot(curSym);
+      if (live) s.price = live;
+
+      candles = [];
+      let p = s.price - s.spread * 8;
+      const step = s.spread * 2.5 * Math.sqrt(tf / 5);
+      for (let i = 0; i < 55; i++) {
+        const o = p;
+        const c = (i === 54) ? s.price : o + (Math.random() - 0.49) * step;
+        candles.push({ o, h: Math.max(o, c) + Math.random() * step * 0.6, l: Math.min(o, c) - Math.random() * step * 0.6, c });
         p = c;
       }
+      logMsg(`Loaded ${curSym} M${tf} chart (${s.price.toFixed(s.dec)})`);
       resize();
     }
 
-    function drawOverlay(x, w, eY, sY, tY, zTop, zBot, eTxt, sTxt, tTxt, axisX) {
-      // Pink Supply Zone
-      ctx.fillStyle = 'rgba(242, 54, 69, 0.14)';
-      ctx.fillRect(x - w * 2.2, zTop, w * 3.6, Math.abs(zBot - zTop));
-      // Red/Gray Stop-Loss Box
-      ctx.fillStyle = 'rgba(242, 54, 69, 0.16)';
-      ctx.fillRect(x, Math.min(eY, sY), w, Math.abs(sY - eY));
-      ctx.strokeStyle = 'rgba(120, 123, 134, 0.4)'; ctx.lineWidth = 2;
-      ctx.strokeRect(x, Math.min(eY, sY), w, Math.abs(sY - eY));
-      // Teal Take-Profit Box
-      ctx.fillStyle = 'rgba(8, 153, 129, 0.22)';
-      ctx.fillRect(x, Math.min(eY, tY), w, Math.abs(tY - eY));
-      ctx.strokeStyle = '#089981'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(x, eY); ctx.lineTo(x + w, eY); ctx.stroke();
-
-      // Right Axis Price Tags
-      const tag = (y, txt, bg) => {
-        ctx.fillStyle = bg; ctx.fillRect(axisX + 6, y - 22, 136, 44);
-        ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(txt, axisX + 74, y + 8);
-      };
-      tag(sY, sTxt, '#787b86');
-      tag(eY, eTxt, '#787b86');
-      tag(tY, tTxt, '#089981');
+    function switchSymbol(sym) {
+      curSym = sym; document.getElementById('symSelect').value = sym;
+      analysis = null; hLines = []; exitPhotoMode(false); initCandles();
     }
 
-    function draw() {
-      const W = cv.width, H = cv.height, axisX = W - 150;
-      if (userImg) {
-        ctx.drawImage(userImg, 0, 0, W, H);
-        if (analyzed) {
-          drawOverlay(W * 0.48, W * 0.15, H * 0.45, H * 0.33, H * 0.82, H * 0.30, H * 0.36, 'ENTRY', 'SL', 'TP', axisX);
+    function setTF(btn, m) {
+      document.querySelectorAll('.mt5-top .tbtn').forEach(b => { if (['M1','M5','M15','H1','H4','D1'].includes(b.textContent)) b.classList.remove('active'); });
+      btn.classList.add('active'); tf = m; analysis = null; initCandles();
+    }
+
+    function setChartType(t) {
+      chartType = t;
+      document.getElementById('btnCandles').classList.toggle('active', t === 'candles');
+      document.getElementById('btnLine').classList.toggle('active', t === 'line');
+      draw();
+    }
+
+    function toggleIndicators() {
+      showInd = !showInd;
+      document.getElementById('btnInd').classList.toggle('active', showInd);
+      ['stEma','stBb','stRsi'].forEach(id => document.getElementById(id).textContent = showInd ? 'ON' : 'OFF');
+      draw();
+    }
+
+    function addHLine() {
+      const last = candles[candles.length - 1];
+      hLines.push(last.c);
+      logMsg(`Added horizontal line at ${last.c.toFixed(symbols[curSym].dec)}`);
+      draw();
+    }
+
+    function calcEMA(arr, len) {
+      const k = 2 / (len + 1), res = [arr[0]];
+      for (let i = 1; i < arr.length; i++) res.push(arr[i] * k + res[i - 1] * (1 - k));
+      return res;
+    }
+
+    function calcRSI(closes, len = 14) {
+      const res = [];
+      for (let i = 0; i < closes.length; i++) {
+        if (i < len) { res.push(50); continue; }
+        let g = 0, l = 0;
+        for (let j = i - len + 1; j <= i; j++) {
+          const d = closes[j] - closes[j - 1];
+          if (d >= 0) g += d; else l -= d;
         }
+        res.push(l === 0 ? 100 : 100 - 100 / (1 + (g / len) / (l / len)));
+      }
+      return res;
+    }
+
+    function runAnalyze() {
+      const s = symbols[curSym];
+      if (userImg) {
+        const hi = parseFloat(document.getElementById('pTop').value), lo = parseFloat(document.getElementById('pBot').value);
+        if (!hi || !lo || hi <= lo) { alert('Enter Top Price and Bottom Price from your screenshot first.'); return; }
+        const span = hi - lo, e = lo + span * 0.52, risk = span * 0.12;
+        analysis = { isShort: true, e, sl: e + risk, tp: e - risk * 2.5, hi, lo };
+        document.getElementById('confluenceTxt').textContent = `Photo Setup: SL ${analysis.sl.toFixed(s.dec)} | TP ${analysis.tp.toFixed(s.dec)}`;
+        draw();
         return;
       }
 
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
-      const s = cfg();
-      const highs = candles.map(c => c.h), lows = candles.map(c => c.l);
-      const maxP = Math.max(...highs), minP = Math.min(...lows), pad = (maxP - minP) * 0.1;
-      const topP = maxP + pad, botP = minP - pad, toY = p => H - ((p - botP) / (topP - botP)) * H;
+      const closes = candles.map(c => c.c);
+      const ema20 = calcEMA(closes, 20), ema50 = calcEMA(closes, 50), rsi = calcRSI(closes, 14);
+      const last = candles[candles.length - 1], curRsi = rsi[rsi.length - 1];
+      const isShort = ema20[ema20.length - 1] < ema50[ema50.length - 1] || curRsi > 68;
+      const swingHi = Math.max(...candles.slice(-12).map(c => c.h));
+      const swingLo = Math.min(...candles.slice(-12).map(c => c.l));
+      const e = last.c;
+      const sl = isShort ? Math.max(swingHi, e + s.spread * 6) : Math.min(swingLo, e - s.spread * 6);
+      const risk = Math.abs(sl - e);
+      const tp = isShort ? e - risk * 2.5 : e + risk * 2.5;
 
-      // Price Scale Axis & Grid
-      ctx.strokeStyle = '#f0f3fa'; ctx.lineWidth = 2;
-      ctx.fillStyle = '#131722'; ctx.font = '22px sans-serif'; ctx.textAlign = 'left';
-      for (let i = 1; i <= 11; i++) {
-        const y = (H / 12) * i;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(axisX, y); ctx.stroke();
-        ctx.fillText((topP - (i / 12) * (topP - botP)).toFixed(s.dec), axisX + 14, y + 7);
-      }
-      ctx.strokeStyle = '#e0e3eb'; ctx.beginPath(); ctx.moveTo(axisX, 0); ctx.lineTo(axisX, H); ctx.stroke();
+      analysis = { isShort, e, sl, tp };
+      document.getElementById('confluenceTxt').textContent =
+        `${isShort ? 'SELL' : 'BUY'} Confluence • EMA20/50 + RSI(${curRsi.toFixed(1)}) • TP: ${tp.toFixed(s.dec)}`;
+      logMsg(`Analyzed ${curSym}: ${isShort ? 'SHORT' : 'LONG'} Entry ${e.toFixed(s.dec)}, SL ${sl.toFixed(s.dec)}, TP ${tp.toFixed(s.dec)}`);
+      draw();
+    }
 
-      // Candlesticks (Teal Bull / Dark Bear matching TradingView)
-      const areaW = axisX - 240, slot = areaW / candles.length, bw = Math.max(8, slot * 0.62);
-      let lastX = 40;
-      candles.forEach((c, i) => {
-        const x = 40 + i * slot + slot / 2; lastX = x;
-        const up = c.c >= c.o;
-        ctx.strokeStyle = '#131722'; ctx.fillStyle = up ? '#089981' : '#131722'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
-        ctx.fillRect(x - bw / 2, Math.min(toY(c.o), toY(c.c)), bw, Math.max(4, Math.abs(toY(c.c) - toY(c.o))));
+    function placeOrder(side) {
+      const s = symbols[curSym], lots = parseFloat(document.getElementById('lotInput').value) || 0.10;
+      const openPrice = side === 'BUY' ? s.price + s.spread : s.price;
+      const sl = analysis ? analysis.sl : (side === 'BUY' ? openPrice - s.spread * 10 : openPrice + s.spread * 10);
+      const tp = analysis ? analysis.tp : (side === 'BUY' ? openPrice + s.spread * 25 : openPrice - s.spread * 25);
+      positions.push({ id: Math.floor(100000 + Math.random() * 900000), sym: curSym, side, lots, open: openPrice, sl, tp });
+      logMsg(`Order #${positions[positions.length-1].id} ${side} ${lots} ${curSym} @ ${openPrice.toFixed(s.dec)}`);
+      renderToolbox(); draw();
+    }
+
+    function closePos(idx) {
+      const p = positions[idx], s = symbols[p.sym];
+      const cur = p.side === 'BUY' ? s.price : s.price + s.spread;
+      const diff = p.side === 'BUY' ? cur - p.open : p.open - cur;
+      const pnl = diff * s.mult * s.val * p.lots;
+      balance += pnl;
+      history.unshift({ ...p, close: cur, pnl });
+      positions.splice(idx, 1);
+      logMsg(`Closed #${p.id} P/L: $${pnl.toFixed(2)}`);
+      renderToolbox(); draw();
+    }
+
+    function switchTab(btn, tab) {
+      document.querySelectorAll('.tb-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); activeTab = tab; renderToolbox();
+    }
+
+    function renderToolbox() {
+      const box = document.getElementById('tbContent');
+      let floatPnl = 0;
+      positions.forEach(p => {
+        const s = symbols[p.sym], cur = p.side === 'BUY' ? s.price : s.price + s.spread;
+        floatPnl += (p.side === 'BUY' ? cur - p.open : p.open - cur) * s.mult * s.val * p.lots;
       });
+      const equity = balance + floatPnl;
 
-      // Live Price Tag + Countdown Timer
-      const last = candles[candles.length - 1], curY = toY(last.c);
-      const mins = String(Math.floor(sec / 60)).padStart(2, '0'), secs = String(sec % 60).padStart(2, '0');
-      ctx.fillStyle = '#131722'; ctx.fillRect(axisX + 6, curY - 10, 136, 68);
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(last.c.toFixed(s.dec), axisX + 74, curY + 18);
-      ctx.font = '20px sans-serif'; ctx.fillText(`${mins}:${secs}`, axisX + 74, curY + 46);
-
-      if (analyzed) {
-        const e = last.c, risk = (maxP - minP) * 0.16;
-        const sl = e + risk, tp = e - risk * 2.6;
-        drawOverlay(lastX + 10, 150, toY(e), toY(sl), toY(tp), toY(sl + risk * 0.35), toY(sl - risk * 0.25),
-          e.toFixed(s.dec), sl.toFixed(s.dec), tp.toFixed(s.dec), axisX);
+      if (activeTab === 'trade') {
+        let html = `<div style="margin-bottom:6px;font-weight:700;">Balance: $${balance.toFixed(2)} | Equity: $${equity.toFixed(2)} | Floating P/L: <span style="color:${floatPnl>=0?'#26a69a':'#ef5350'}">$${floatPnl.toFixed(2)}</span></div>`;
+        html += `<table class="pos-table"><tr><th>Symbol</th><th>Type</th><th>Lots</th><th>Open</th><th>SL / TP</th><th>Profit</th><th></th></tr>`;
+        positions.forEach((p, i) => {
+          const s = symbols[p.sym], cur = p.side === 'BUY' ? s.price : s.price + s.spread;
+          const pnl = (p.side === 'BUY' ? cur - p.open : p.open - cur) * s.mult * s.val * p.lots;
+          html += `<tr><td>${p.sym}</td><td style="color:${p.side==='BUY'?'#2962ff':'#ef5350'}">${p.side}</td><td>${p.lots}</td><td>${p.open.toFixed(s.dec)}</td><td>${p.sl.toFixed(s.dec)} / ${p.tp.toFixed(s.dec)}</td><td style="color:${pnl>=0?'#26a69a':'#ef5350'}">$${pnl.toFixed(2)}</td><td><button class="close-x" onclick="closePos(${i})">X</button></td></tr>`;
+        });
+        box.innerHTML = html + `</table>`;
+      } else if (activeTab === 'history') {
+        let html = `<table class="pos-table"><tr><th>Symbol</th><th>Type</th><th>Lots</th><th>Open → Close</th><th>Profit</th></tr>`;
+        history.forEach(h => {
+          const s = symbols[h.sym];
+          html += `<tr><td>${h.sym}</td><td>${h.side}</td><td>${h.lots}</td><td>${h.open.toFixed(s.dec)} → ${h.close.toFixed(s.dec)}</td><td style="color:${h.pnl>=0?'#26a69a':'#ef5350'}">$${h.pnl.toFixed(2)}</td></tr>`;
+        });
+        box.innerHTML = html + `</table>`;
+      } else {
+        box.innerHTML = logs.map(l => `<div style="padding:2px 0;color:#94a3b8;">${l}</div>`).join('');
       }
     }
 
-    function analyze() { analyzed = true; draw(); }
-
-    function loadImg(ev) {
+    function loadUserImg(ev) {
       const f = ev.target.files[0]; if (!f) return;
-      analyzed = false;
+      analysis = null;
+      document.getElementById('photoBar').style.display = 'flex';
       const r = new FileReader();
       r.onload = e => {
         const img = new Image();
@@ -163,16 +359,198 @@
       r.readAsDataURL(f);
     }
 
-    initChart();
-    setInterval(() => {
-      sec = sec > 0 ? sec - 1 : 299;
-      if (!userImg && candles.length) {
-        const s = cfg(), last = candles[candles.length - 1];
-        last.c += (Math.random() - 0.5) * s.step * 0.3;
-        last.h = Math.max(last.h, last.c); last.l = Math.min(last.l, last.c);
-      }
+    function exitPhotoMode(redraw = true) {
+      userImg = null; analysis = null;
+      document.getElementById('photoBar').style.display = 'none';
+      if (redraw) draw();
+    }
+
+    function resize() {
+      cv.width = cv.parentElement.clientWidth * 2;
+      cv.height = cv.parentElement.clientHeight * 2;
       draw();
-    }, 1000);
+    }
+    window.addEventListener('resize', resize);
+
+    cv.addEventListener('mousemove', e => {
+      const rect = cv.getBoundingClientRect();
+      mouseX = (e.clientX - rect.left) * 2;
+      mouseY = (e.clientY - rect.top) * 2;
+      draw();
+    });
+
+    function drawBox(x, w, eY, sY, tY, isShort, axisX, lbl) {
+      ctx.fillStyle = isShort ? 'rgba(239,83,80,0.16)' : 'rgba(8,153,129,0.16)';
+      ctx.fillRect(x - w * 1.5, Math.min(sY - 18, sY + 18), w * 2.8, 36);
+      ctx.fillStyle = 'rgba(239,83,80,0.25)'; ctx.fillRect(x, Math.min(eY, sY), w, Math.abs(sY - eY));
+      ctx.strokeStyle = '#ef5350'; ctx.lineWidth = 2; ctx.strokeRect(x, Math.min(eY, sY), w, Math.abs(sY - eY));
+      ctx.fillStyle = 'rgba(8,153,129,0.25)'; ctx.fillRect(x, Math.min(eY, tY), w, Math.abs(tY - eY));
+      ctx.strokeStyle = '#089981'; ctx.strokeRect(x, Math.min(eY, tY), w, Math.abs(tY - eY));
+      ctx.str      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, eY); ctx.lineTo(x + w, eY); ctx.stroke();
+
+      const tag = (y, txt, bg) => {
+        ctx.fillStyle = bg; ctx.fillRect(axisX + 4, y - 16, 130, 32);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 19px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(txt, axisX + 69, y + 6);
+      };
+      tag(sY, lbl.sl, '#ef5350'); tag(eY, lbl.e, '#2962ff'); tag(tY, lbl.tp, '#089981');
+    }
+
+    function draw() {
+      const W = cv.width, H = cv.height, axisX = W - 140;
+      const s = symbols[curSym];
+      if (userImg) {
+        ctx.drawImage(userImg, 0, 0, W, H);
+        if (analysis) {
+          const toY = p => H * 0.08 + ((analysis.hi - p) / (analysis.hi - analysis.lo)) * (H * 0.84);
+          drawBox(W * 0.5, W * 0.15, toY(analysis.e), toY(analysis.sl), toY(analysis.tp), analysis.isShort, axisX,
+            { e: analysis.e.toFixed(s.dec), sl: analysis.sl.toFixed(s.dec), tp: analysis.tp.toFixed(s.dec) });
+        }
+        return;
+      }
+      if (!candles.length) return;
+
+      ctx.fillStyle = '#131722'; ctx.fillRect(0, 0, W, H);
+      const subH = showInd ? H * 0.24 : 0, mainH = H - subH;
+
+      let highs = candles.map(c => c.h), lows = candles.map(c => c.l);
+      if (analysis) { highs.push(analysis.sl, analysis.tp); lows.push(analysis.sl, analysis.tp); }
+      const maxP = Math.max(...highs), minP = Math.min(...lows), pad = (maxP - minP) * 0.12 || s.spread;
+      const topP = maxP + pad, botP = minP - pad, toY = p => mainH - ((p - botP) / (topP - botP)) * mainH;
+
+      ctx.strokeStyle = '#1e222d'; ctx.lineWidth = 1.5; ctx.fillStyle = '#787b86'; ctx.font = '18px sans-serif'; ctx.textAlign = 'left';
+      for (let i = 1; i <= 7; i++) {
+        const y = (mainH / 8) * i;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(axisX, y); ctx.stroke();
+        ctx.fillText((topP - (i / 8) * (topP - botP)).toFixed(s.dec), axisX + 10, y + 6);
+      }
+      ctx.strokeStyle = '#2a2e39'; ctx.beginPath(); ctx.moveTo(axisX, 0); ctx.lineTo(axisX, H); ctx.stroke();
+
+      const slot = (axisX - 220) / candles.length, bw = Math.max(6, slot * 0.62);
+      const closes = candles.map(c => c.c);
+      const ema20 = calcEMA(closes, 20), ema50 = calcEMA(closes, 50);
+
+      if (showInd) {
+        ctx.strokeStyle = 'rgba(41, 98, 255, 0.35)'; ctx.lineWidth = 2;
+        ['up','dn'].forEach(band => {
+          ctx.beginPath();
+          closes.forEach((_, i) => {
+            const slice = closes.slice(Math.max(0, i - 19), i + 1);
+            const mean = slice.reduce((a, b) => a + b, 0) / slice.length;
+            const std = Math.sqrt(slice.reduce((a, b) => a + (b - mean) ** 2, 0) / slice.length);
+            const val = band === 'up' ? mean + 2 * std : mean - 2 * std;
+            const x = 30 + i * slot + slot / 2;
+            i === 0 ? ctx.moveTo(x, toY(val)) : ctx.lineTo(x, toY(val));
+          });
+          ctx.stroke();
+        });
+      }
+
+      let lastX = 30;
+      if (chartType === 'line') {
+        ctx.strokeStyle = '#26a69a'; ctx.lineWidth = 3; ctx.beginPath();
+        candles.forEach((c, i) => {
+          const x = 30 + i * slot + slot / 2; lastX = x;
+          i === 0 ? ctx.moveTo(x, toY(c.c)) : ctx.lineTo(x, toY(c.c));
+        });
+        ctx.stroke();
+      } else {
+        candles.forEach((c, i) => {
+          const x = 30 + i * slot + slot / 2; lastX = x;
+          const col = c.c >= c.o ? '#26a69a' : '#ef5350';
+          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
+          ctx.fillRect(x - bw / 2, Math.min(toY(c.o), toY(c.c)), bw, Math.max(3, Math.abs(toY(c.c) - toY(c.o))));
+        });
+      }
+
+      if (showInd) {
+        [[ema20, '#f59e0b'], [ema50, '#a855f7']].forEach(([arr, col]) => {
+          ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
+          arr.forEach((v, i) => {
+            const x = 30 + i * slot + slot / 2;
+            i === 0 ? ctx.moveTo(x, toY(v)) : ctx.lineTo(x, toY(v));
+          });
+          ctx.stroke();
+        });
+      }
+
+      hLines.forEach(p => {
+        ctx.strokeStyle = '#38bdf8'; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(0, toY(p)); ctx.lineTo(axisX, toY(p)); ctx.stroke(); ctx.setLineDash([]);
+      });
+      positions.filter(p => p.sym === curSym).forEach(p => {
+        ctx.strokeStyle = '#2962ff'; ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(0, toY(p.open)); ctx.lineTo(axisX, toY(p.open)); ctx.stroke(); ctx.setLineDash([]);
+      });
+
+      const last = candles[candles.length - 1], bidY = toY(last.c), askY = toY(last.c + s.spread);
+      ctx.strokeStyle = '#787b86'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, bidY); ctx.lineTo(axisX, bidY); ctx.stroke();
+      ctx.strokeStyle = '#ef5350';
+      ctx.beginPath(); ctx.moveTo(0, askY); ctx.lineTo(axisX, askY); ctx.stroke();
+      ctx.fillStyle = '#26a69a'; ctx.fillRect(axisX + 4, bidY - 15, 130, 30);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(last.c.toFixed(s.dec), axisX + 69, bidY + 6);
+
+      if (analysis) {
+        drawBox(lastX + 10, 140, toY(analysis.e), toY(analysis.sl), toY(analysis.tp), analysis.isShort, axisX,
+          { e: analysis.e.toFixed(s.dec), sl: analysis.sl.toFixed(s.dec), tp: analysis.tp.toFixed(s.dec) });
+      }
+
+      if (showInd) {
+        ctx.fillStyle = '#0f131c'; ctx.fillRect(0, mainH, axisX, subH);
+        ctx.strokeStyle = '#2a2e39'; ctx.beginPath(); ctx.moveTo(0, mainH); ctx.lineTo(W, mainH); ctx.stroke();
+        const rsi = calcRSI(closes, 14);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+        rsi.forEach((v, i) => {
+          const x = 30 + i * slot + slot / 2, y = mainH + subH - (v / 100) * subH;
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.fillStyle = '#787b86'; ctx.font = '16px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText(`RSI(14): ${rsi[rsi.length-1].toFixed(1)}`, 12, mainH + 22);
+      }
+
+      if (mouseX > 0 && mouseX < axisX) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(mouseX, 0); ctx.lineTo(mouseX, H); ctx.moveTo(0, mouseY); ctx.lineTo(axisX, mouseY); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      document.getElementById('ohlcTxt').textContent = `${curSym}, M${tf} • O:${last.o.toFixed(s.dec)} H:${last.h.toFixed(s.dec)} L:${last.l.toFixed(s.dec)} C:${last.c.toFixed(s.dec)}`;
+      document.getElementById('ocBid').textContent = last.c.toFixed(s.dec);
+      document.getElementById('ocAsk').textContent = (last.c + s.spread).toFixed(s.dec);
+    }
+
+    function updateMarketWatch() {
+      const tb = document.getElementById('mwBody');
+      tb.innerHTML = Object.keys(symbols).map(sym => {
+        const s = symbols[sym];
+        return `<tr class="${sym === curSym ? 'active' : ''}" onclick="switchSymbol('${sym}')"><td><strong>${sym}</strong></td><td style="color:#26a69a">${s.price.toFixed(s.dec)}</td><td style="color:#ef5350">${(s.price + s.spread).toFixed(s.dec)}</td></tr>`;
+      }).join('');
+    }
+
+    initCandles();
+    updateMarketWatch();
+    renderToolbox();
+
+    setInterval(async () => {
+      const live = await fetchLiveSpot(curSym);
+      const s = symbols[curSym];
+      if (live) s.price = live;
+      else s.price += (Math.random() - 0.5) * s.spread * 0.4;
+
+      if (!userImg && candles.length) {
+        const last = candles[candles.length - 1];
+        last.c = s.price;
+        if (s.price > last.h) last.h = s.price;
+        if (s.price < last.l) last.l = s.price;
+      }
+      updateMarketWatch();
+      renderToolbox();
+      draw();
+    }, 2500);
   </script>
 </body>
 </html>
