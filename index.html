@@ -3,287 +3,284 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MT5 Pro Terminal</title>
+  <title>AI Candle & Chart Analyzer</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #131722; color: #d1d4dc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    .top { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; background: #1e222d; border-bottom: 1px solid #2a2e39; align-items: center; }
-    .btn { background: #2a2e39; border: 1px solid #363a45; color: #d1d4dc; padding: 5px 8px; border-radius: 4px; font-size: 0.74rem; font-weight: 700; cursor: pointer; }
-    .btn.on { background: #2962ff; color: #fff; border-color: #2962ff; }
-    .btn-an { background: #089981; color: #fff; border-color: #089981; }
-    .btn-ph { color: #38bdf8; border-color: #38bdf8; }
-    .btn-ph input { display: none; }
-    .work { display: flex; flex: 1; overflow: hidden; }
-    .side { width: 210px; background: #1e222d; border-right: 1px solid #2a2e39; padding: 8px; font-size: 0.76rem; overflow-y: auto; }
-    .mw-row { display: flex; justify-content: space-between; padding: 6px; border-bottom: 1px solid #252934; cursor: pointer; }
-    .mw-row.on { background: #2a2e39; }
-    .main { flex: 1; display: flex; flex-direction: column; position: relative; }
-    .ohlc { padding: 4px 8px; font-size: 0.72rem; color: #94a3b8; display: flex; justify-content: space-between; border-bottom: 1px solid #1e222d; }
-    .cwrap { flex: 1; position: relative; }
-    canvas { width: 100%; height: 100%; display: block; }
-    .oc { position: absolute; top: 8px; left: 8px; display: flex; border: 1px solid #363a45; border-radius: 4px; overflow: hidden; z-index: 5; }
-    .oc button { border: none; color: #fff; font-weight: 800; font-size: 0.74rem; padding: 5px 10px; cursor: pointer; }
-    .oc input { width: 48px; background: #131722; color: #fff; border: none; text-align: center; font-weight: 700; }
-    .pbar { display: none; padding: 5px 8px; background: #1e222d; gap: 6px; align-items: center; font-size: 0.74rem; border-bottom: 1px solid #2a2e39; }
-    .pbar input { width: 80px; background: #131722; border: 1px solid #363a45; color: #fff; padding: 4px; border-radius: 4px; }
-    .box { height: 135px; background: #1e222d; border-top: 1px solid #2a2e39; display: flex; flex-direction: column; }
-    .tabs { display: flex; background: #131722; border-bottom: 1px solid #2a2e39; }
-    .tab { padding: 6px 12px; font-size: 0.74rem; font-weight: 700; color: #787b86; background: none; border: none; cursor: pointer; }
-    .tab.on { color: #fff; border-bottom: 2px solid #2962ff; }
-    .tbody { flex: 1; overflow-y: auto; padding: 6px 8px; font-size: 0.74rem; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 4px; border-bottom: 1px solid #252934; }
-    @media (max-width: 768px) { .side { display: none; } }
+    body { margin: 0; padding: 16px; background: #0b1120; color: #f8fafc; }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; color: #38bdf8; text-align: center; }
+    .sub { text-align: center; font-size: 0.8rem; color: #94a3b8; margin-bottom: 16px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #334155; }
+    h2 { font-size: 1rem; margin: 0 0 12px; color: #e2e8f0; }
+    .upload-box { border: 2px dashed #38bdf8; border-radius: 10px; padding: 20px; text-align: center; background: #0f172a; cursor: pointer; display: block; }
+    .upload-box input { display: none; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    label.field { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.92rem; }
+    button { width: 100%; padding: 13px; margin-top: 14px; border: none; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    canvas { width: 100%; border-radius: 8px; margin-top: 12px; display: none; border: 1px solid #475569; }
+    .signal-box { display: none; margin-top: 14px; padding: 14px; border-radius: 10px; background: #0f172a; border-left: 4px solid #38bdf8; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: 0.95rem; margin-bottom: 8px; }
+    .buy { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .sell { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .neutral { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+    .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .lvl { background: #1e293b; padding: 10px; border-radius: 8px; }
+    .lvl span { display: block; font-size: 0.75rem; color: #94a3b8; }
+    .lvl strong { font-size: 1rem; }
+    .disclaimer { font-size: 0.72rem; color: #64748b; margin-top: 12px; line-height: 1.4; }
   </style>
 </head>
 <body>
-  <div class="top">
-    <select id="sym" class="btn" onchange="setSym(this.value)">
-      <option value="EURUSD">EURUSD</option>
-      <option value="XAUUSD">XAUUSD</option>
-      <option value="GBPUSD">GBPUSD</option>
-      <option value="USDJPY">USDJPY</option>
-    </select>
-    <button class="btn" onclick="setTF(this,1)">M1</button>
-    <button class="btn on" onclick="setTF(this,5)">M5</button>
-    <button class="btn" onclick="setTF(this,15)">M15</button>
-    <button class="btn" onclick="setTF(this,60)">H1</button>
-    <button class="btn" onclick="setTF(this,240)">H4</button>
-    <button class="btn" onclick="setTF(this,1440)">D1</button>
-    <button class="btn on" id="bCnd" onclick="setType('c')">Candles</button>
-    <button class="btn" id="bLin" onclick="setType('l')">Line</button>
-    <button class="btn on" id="bInd" onclick="togInd()">EMA/BB/RSI</button>
-    <button class="btn" onclick="addLine()">+H-Line</button>
-    <button class="btn btn-an" onclick="analyze()">⚡ Analyze</button>
-    <label class="btn btn-ph">📷 Picture<input type="file" accept="image/*" capture="environment" onchange="loadImg(event)" /></label>
-    <label class="btn btn-ph">🖼️ Screenshot<input type="file" accept="image/*" onchange="loadImg(event)" /></label>
-  </div>
+  <h1>Forex Candle Screenshot Analyzer</h1>
+  <div class="sub">Upload an MT5 or TradingView screenshot to scan candles & levels</div>
 
-  <div id="pbar" class="pbar">
-    <span>Top Price:</span><input type="number" id="pTop" step="any" placeholder="1.06960" />
-    <span>Bottom:</span><input type="number" id="pBot" step="any" placeholder="1.06701" />
-    <button class="btn" onclick="exitImg()">Live Chart</button>
-  </div>
+  <div class="card">
+    <h2>1. Upload Market Screenshot</h2>
+    <label class="upload-box">
+      <div style="font-size: 1.5rem; margin-bottom: 4px;">📸</div>
+      <div id="fileLabel" style="font-weight: 600; color: #38bdf8;">Tap to Choose Chart Screenshot</div>
+      <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 4px;">Supports MT5, TradingView, Exness charts</div>
+      <input type="file" id="chartInput" accept="image/*" onchange="loadScreenshot(event)" />
+    </label>
 
-  <div class="work">
-    <div class="side">
-      <div style="font-weight:700;color:#787b86;margin-bottom:6px;">MARKET WATCH</div>
-      <div id="mwList"></div>
-      <div style="font-weight:700;color:#787b86;margin:12px 0 6px;">NAVIGATOR</div>
-      <div>• Account: Demo #84920</div>
-      <div>• EMA (20, 50) + Bollinger</div>
-      <div>• RSI (14) Oscillator</div>
+    <canvas id="chartCanvas"></canvas>
+
+    <div class="grid">
+      <div>
+        <label class="field">Pair (e.g. XAU/USD)</label>
+        <input type="text" id="pair" value="XAU/USD" />
+      </div>
+      <div>
+        <label class="field">Candle Color Style</label>
+        <select id="theme">
+          <option value="greenred">Green Bull / Red Bear</option>
+          <option value="mt5default">White/Green Bull / Black/Red Bear</option>
+        </select>
+      </div>
+      <div>
+        <label class="field">Top Price on Chart</label>
+        <input type="number" id="highPrice" step="any" placeholder="e.g. 2665.00" />
+      </div>
+      <div>
+        <label class="field">Bottom Price on Chart</label>
+        <input type="number" id="lowPrice" step="any" placeholder="e.g. 2630.00" />
+      </div>
+      <div style="grid-column: span 2;">
+        <label class="field">Lot Size (for Estimated Profit $)</label>
+        <input type="number" id="lots" step="any" value="0.10" />
+      </div>
     </div>
-    <div class="main">
-      <div class="ohlc"><span id="ohlcTxt">Loading...</span><span id="sigTxt" style="color:#089981;font-weight:700;">Live Feed</span></div>
-      <div class="cwrap">
-        <div class="oc">
-          <button style="background:#ef5350" onclick="order('SELL')">SELL<br><span id="bidTxt">-</span></button>
-          <input type="number" id="lots" value="0.10" step="0.01" />
-          <button style="background:#2962ff" onclick="order('BUY')">BUY<br><span id="askTxt">-</span></button>
+
+    <button onclick="analyzeCandles()">Scan Candles & Calculate TP / SL</button>
+
+    <div class="signal-box" id="resultBox">
+      <div id="biasBadge" class="badge buy">BULLISH SETUP</div>
+      <div id="analysisText" style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.45;"></div>
+
+      <div class="levels">
+        <div class="lvl">
+          <span>Suggested Entry</span>
+          <strong id="entryOut" style="color: #38bdf8;">-</strong>
         </div>
-        <canvas id="cv"></canvas>
+        <div class="lvl">
+          <span>Stop-Loss (SL)</span>
+          <strong id="slOut" style="color: #f87171;">-</strong>
+        </div>
+        <div class="lvl">
+          <span>Take-Profit 1 (1:1.5)</span>
+          <strong id="tp1Out" style="color: #4ade80;">-</strong>
+        </div>
+        <div class="lvl">
+          <span>Take-Profit 2 (1:2.5)</span>
+          <strong id="tp2Out" style="color: #4ade80;">-</strong>
+        </div>
+      </div>
+
+      <div class="lvl" style="margin-top: 8px; text-align: center;">
+        <span>Estimated Profit at TP1 / TP2</span>
+        <strong id="profitOut" style="color: #4ade80;">$0.00 / $0.00</strong>
+      </div>
+
+      <div class="disclaimer">
+        Technical scanner estimates support/resistance from visible candle pixels. Always verify spread, news events, and risk management before trading.
       </div>
     </div>
   </div>
 
-  <div class="box">
-    <div class="tabs">
-      <button class="tab on" onclick="setTab(this,'trade')">Trade</button>
-      <button class="tab" onclick="setTab(this,'hist')">History</button>
-      <button class="tab" onclick="setTab(this,'log')">Journal</button>
-    </div>
-    <div id="tbody" class="tbody"></div>
-  </div>
-
   <script>
-    const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-    const syms = {
-      EURUSD: { p: 1.08450, sp: 0.00012, dec: 5, m: 10000, v: 10 },
-      XAUUSD: { p: 2648.50, sp: 0.35, dec: 2, m: 10, v: 10 },
-      GBPUSD: { p: 1.26820, sp: 0.00015, dec: 5, m: 10000, v: 10 },
-      USDJPY: { p: 154.350, sp: 0.018, dec: 3, m: 100, v: 6.5 }
-    };
-    let cur = 'EURUSD', tf = 5, ctype = 'c', ind = true, cnds = [], hlines = [], setup = null, img = null;
-    let bal = 10000, pos = [], hist = [], logs = ['MT5 Terminal Ready.'], tab = 'trade';
+    let loadedImg = null;
 
-    function log(t) { logs.unshift(`[${new Date().toLocaleTimeString()}] ${t}`); if (tab === 'log') renderBox(); }
+    function loadScreenshot(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      document.getElementById('fileLabel').textContent = 'Loaded: ' + file.name;
 
-    async function getSpot(s) {
-      try {
-        if (s === 'XAUUSD') {
-          const r = await fetch('https://gold-api.com');
-          const d = await r.json(); if (d && d.price) return +d.price;
-        } else {
-          const r = await fetch(`https://er-api.com{s.slice(0,3)}`);
-          const d = await r.json(); if (d && d.rates && d.rates[s.slice(3,6)]) return +d.rates[s.slice(3,6)];
-        }
-      } catch (e) {}
-      return null;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          loadedImg = img;
+          const canvas = document.getElementById('chartCanvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          canvas.style.display = 'block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
-    async function init() {
-      const s = syms[cur], live = await getSpot(cur);
-      if (live) s.p = live;
-      cnds = []; let p = s.p - s.sp * 6, st = s.sp * 2.5 * Math.sqrt(tf / 5);
-      for (let i = 0; i < 48; i++) {
-        const o = p, c = i === 47 ? s.p : o + (Math.random() - 0.49) * st;
-        cnds.push({ o, h: Math.max(o, c) + Math.random() * st * 0.6, l: Math.min(o, c) - Math.random() * st * 0.6, c });
-        p = c;
-      }
-      log(`Loaded ${cur} M${tf}`); resize();
-    }
-
-    function setSym(s) { cur = s; document.getElementById('sym').value = s; setup = null; hlines = []; exitImg(false); init(); }
-    function setTF(b, m) { document.querySelectorAll('.top .btn').forEach(x => { if (/^(M|H|D)\d/.test(x.textContent)) x.classList.remove('on'); }); b.classList.add('on'); tf = m; setup = null; init(); }
-    function setType(t) { ctype = t; document.getElementById('bCnd').classList.toggle('on', t === 'c'); document.getElementById('bLin').classList.toggle('on', t === 'l'); draw(); }
-    function togInd() { ind = !ind; document.getElementById('bInd').classList.toggle('on', ind); draw(); }
-    function addLine() { hlines.push(cnds[cnds.length - 1].c); draw(); }
-
-    function ema(arr, n) { const k = 2 / (n + 1), r = [arr[0]]; for (let i = 1; i < arr.length; i++) r.push(arr[i] * k + r[i - 1] * (1 - k)); return r; }
-    function rsi(arr, n = 14) {
-      return arr.map((_, i) => {
-        if (i < n) return 50; let g = 0, l = 0;
-        for (let j = i - n + 1; j <= i; j++) { const d = arr[j] - arr[j - 1]; d >= 0 ? g += d : l -= d; }
-        return l === 0 ? 100 : 100 - 100 / (1 + (g / n) / (l / n));
-      });
-    }
-
-    function analyze() {
-      const s = syms[cur];
-      if (img) {
-        const hi = +document.getElementById('pTop').value, lo = +document.getElementById('pBot').value;
-        if (!hi || !lo || hi <= lo) { alert('Enter Top and Bottom Price from your screenshot.'); return; }
-        const e = lo + (hi - lo) * 0.52, r = (hi - lo) * 0.12;
-        setup = { sh: true, e, sl: e + r, tp: e - r * 2.5, hi, lo }; draw(); return;
-      }
-      const cl = cnds.map(x => x.c), e20 = ema(cl, 20), e50 = ema(cl, 50), rs = rsi(cl, 14);
-      const last = cnds[cnds.length - 1], curR = rs[rs.length - 1];
-      const sh = e20[e20.length - 1] < e50[e50.length - 1] || curR > 68;
-      const hi = Math.max(...cnds.slice(-12).map(x => x.h)), lo = Math.min(...cnds.slice(-12).map(x => x.l));
-      const e = last.c, sl = sh ? Math.max(hi, e + s.sp * 6) : Math.min(lo, e - s.sp * 6), r = Math.abs(sl - e);
-      setup = { sh, e, sl, tp: sh ? e - r * 2.5 : e + r * 2.5 };
-      document.getElementById('sigTxt').textContent = `${sh ? 'SELL' : 'BUY'} • RSI:${curR.toFixed(0)} • TP:${setup.tp.toFixed(s.dec)}`;
-      log(`Analyzed ${cur}: ${sh ? 'SELL' : 'BUY'} SL:${sl.toFixed(s.dec)} TP:${setup.tp.toFixed(s.dec)}`); draw();
-    }
-
-    function order(side) {
-      const s = syms[cur], lots = +document.getElementById('lots').value || 0.1;
-      const open = side === 'BUY' ? s.p + s.sp : s.p;
-      const sl = setup ? setup.sl : (side === 'BUY' ? open - s.sp * 10 : open + s.sp * 10);
-      const tp = setup ? setup.tp : (side === 'BUY' ? open + s.sp * 25 : open - s.sp * 25);
-      pos.push({ sym: cur, side, lots, open, sl, tp });
-      log(`Opened ${side} ${lots} ${cur} @ ${open.toFixed(s.dec)}`); renderBox(); draw();
-    }
-
-    function closeP(i) {
-      const p = pos[i], s = syms[p.sym], curP = p.side === 'BUY' ? s.p : s.p + s.sp;
-      const pnl = (p.side === 'BUY' ? curP - p.open : p.open - curP) * s.m * s.v * p.lots;
-      bal += pnl; hist.unshift({ ...p, close: curP, pnl }); pos.splice(i, 1);
-      log(`Closed ${p.sym} P/L: $${pnl.toFixed(2)}`); renderBox(); draw();
-    }
-
-    function setTab(b, t) { document.querySelectorAll('.tab').forEach(x => x.classList.remove('on')); b.classList.add('on'); tab = t; renderBox(); }
-
-    function renderBox() {
-      const el = document.getElementById('tbody');
-      let fl = 0; pos.forEach(p => { const s = syms[p.sym], c = p.side === 'BUY' ? s.p : s.p + s.sp; fl += (p.side === 'BUY' ? c - p.open : p.open - c) * s.m * s.v * p.lots; });
-      if (tab === 'trade') {
-        let h = `<div style="margin-bottom:4px;font-weight:700;">Balance: $${bal.toFixed(2)} | Equity: $${(bal + fl).toFixed(2)} | P/L: <span style="color:${fl >= 0 ? '#26a69a' : '#ef5350'}">$${fl.toFixed(2)}</span></div><table><tr><th>Pair</th><th>Side</th><th>Lots</th><th>Open</th><th>P/L</th><th></th></tr>`;
-        pos.forEach((p, i) => {
-          const s = syms[p.sym], c = p.side === 'BUY' ? s.p : s.p + s.sp, pnl = (p.side === 'BUY' ? c - p.open : p.open - c) * s.m * s.v * p.lots;
-          h += `<tr><td>${p.sym}</td><td style="color:${p.side === 'BUY' ? '#2962ff' : '#ef5350'}">${p.side}</td><td>${p.lots}</td><td>${p.open.toFixed(s.dec)}</td><td style="color:${pnl >= 0 ? '#26a69a' : '#ef5350'}">$${pnl.toFixed(2)}</td><td><button style="background:#ef5350;color:#fff;border:none;border-radius:3px;padding:2px 6px;" onclick="closeP(${i})">X</button></td></tr>`;
-        });
-        el.innerHTML = h + '</table>';
-      } else if (tab === 'hist') {
-        el.innerHTML = '<table><tr><th>Pair</th><th>Side</th><th>Open→Close</th><th>Profit</th></tr>' + hist.map(x => `<tr><td>${x.sym}</td><td>${x.side}</td><td>${x.open.toFixed(syms[x.sym].dec)}→${x.close.toFixed(syms[x.sym].dec)}</td><td style="color:${x.pnl >= 0 ? '#26a69a' : '#ef5350'}">$${x.pnl.toFixed(2)}</td></tr>`).join('') + '</table>';
-      } else { el.innerHTML = logs.map(l => `<div>${l}</div>`).join(''); }
-    }
-
-    function loadImg(ev) {
-      const f = ev.target.files[0]; if (!f) return; setup = null; document.getElementById('pbar').style.display = 'flex';
-      const r = new FileReader(); r.onload = e => { const im = new Image(); im.onload = () => { img = im; draw(); }; im.src = e.target.result; }; r.readAsDataURL(f);
-    }
-    function exitImg(d = true) { img = null; setup = null; document.getElementById('pbar').style.display = 'none'; if (d) draw(); }
-    function resize() { cv.width = cv.parentElement.clientWidth * 2; cv.height = cv.parentElement.clientHeight * 2; draw(); }
-    window.addEventListener('resize', resize);
-
-    function drawBox(x, w, eY, sY, tY, sh, ax, lbl) {
-      ctx.fillStyle = sh ? 'rgba(239,83,80,0.16)' : 'rgba(8,153,129,0.16)'; ctx.fillRect(x - w * 1.4, sY - 16, w * 2.6, 32);
-      ctx.fillStyle = 'rgba(239,83,80,0.25)'; ctx.fillRect(x, Math.min(eY, sY), w, Math.abs(sY - eY));
-      ctx.fillStyle = 'rgba(8,153,129,0.25)'; ctx.fillRect(x, Math.min(eY, tY), w, Math.abs(tY - eY));
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, eY); ctx.lineTo(x + w, eY); ctx.stroke();
-      [[sY, lbl.sl, '#ef5350'], [eY, lbl.e, '#2962ff'], [tY, lbl.tp, '#089981']].forEach(([y, t, bg]) => {
-        ctx.fillStyle = bg; ctx.fillRect(ax + 4, y - 14, 126, 28); ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(t, ax + 67, y + 6);
-      });
-    }
-
-    function draw() {
-      const W = cv.width, H = cv.height, ax = W - 135, s = syms[cur];
-      if (!W || !H) return;
-      if (img) {
-        ctx.drawImage(img, 0, 0, W, H);
-        if (setup) { const toY = p => H * 0.08 + ((setup.hi - p) / (setup.hi - setup.lo)) * (H * 0.84); drawBox(W * 0.5, W * 0.15, toY(setup.e), toY(setup.sl), toY(setup.tp), setup.sh, ax, { e: setup.e.toFixed(s.dec), sl: setup.sl.toFixed(s.dec), tp: setup.tp.toFixed(s.dec) }); }
+    function analyzeCandles() {
+      if (!loadedImg) {
+        alert('Please tap above to upload a chart screenshot first.');
         return;
       }
-      if (!cnds.length) return;
-      ctx.fillStyle = '#131722'; ctx.fillRect(0, 0, W, H);
-      const subH = ind ? H * 0.24 : 0, mH = H - subH;
-      let hi = cnds.map(c => c.h), lo = cnds.map(c => c.l);
-      if (setup) { hi.push(setup.sl, setup.tp); lo.push(setup.sl, setup.tp); }
-      const maxP = Math.max(...hi), minP = Math.min(...lo), pad = (maxP - minP) * 0.12 || s.sp;
-      const topP = maxP + pad, botP = minP - pad, toY = p => mH - ((p - botP) / (topP - botP)) * mH;
 
-      ctx.strokeStyle = '#1e222d'; ctx.fillStyle = '#787b86'; ctx.font = '18px sans-serif'; ctx.textAlign = 'left';
-      for (let i = 1; i <= 6; i++) { const y = (mH / 7) * i; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(ax, y); ctx.stroke(); ctx.fillText((topP - (i / 7) * (topP - botP)).toFixed(s.dec), ax + 8, y + 6); }
-      ctx.strokeStyle = '#2a2e39'; ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, H); ctx.stroke();
+      const highP = parseFloat(document.getElementById('highPrice').value);
+      const lowP = parseFloat(document.getElementById('lowPrice').value);
+      if (!highP || !lowP || highP <= lowP) {
+        alert('Enter the Top Price and Bottom Price visible on the right side of your chart screenshot.');
+        return;
+      }
 
-      const slot = (ax - 180) / cnds.length, bw = Math.max(6, slot * 0.62), cl = cnds.map(c => c.c);
-      let lastX = 20;
-      if (ctype === 'l') {
-        ctx.strokeStyle = '#26a69a'; ctx.lineWidth = 3; ctx.beginPath();
-        cnds.forEach((c, i) => { const x = 20 + i * slot + slot / 2; lastX = x; i === 0 ? ctx.moveTo(x, toY(c.c)) : ctx.lineTo(x, toY(c.c)); }); ctx.stroke();
+      const canvas = document.getElementById('chartCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(loadedImg, 0, 0);
+
+      const w = canvas.width;
+      const h = canvas.height;
+      // Focus on central chart area (ignore top/bottom toolbars & right price axis)
+      const xStart = Math.floor(w * 0.08);
+      const xEnd = Math.floor(w * 0.84);
+      const yStart = Math.floor(h * 0.12);
+      const yEnd = Math.floor(h * 0.86);
+
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+
+      let bullPixels = 0;
+      let bearPixels = 0;
+      let recentBull = 0;
+      let recentBear = 0;
+      let minCandleY = yEnd;
+      let maxCandleY = yStart;
+      let lastCandleY = (yStart + yEnd) / 2;
+
+      const midX = xStart + (xEnd - xStart) * 0.65;
+
+      for (let x = xStart; x < xEnd; x += 2) {
+        let colYSum = 0;
+        let colHits = 0;
+
+        for (let y = yStart; y < yEnd; y += 2) {
+          const idx = (y * w + x) * 4;
+          const r = imgData[idx];
+          const g = imgData[idx + 1];
+          const b = imgData[idx + 2];
+
+          const isBull = (g > r + 25 && g > 90) || (b > r + 35 && g > 110);
+          const isBear = (r > g + 30 && r > 100);
+
+          if (isBull || isBear) {
+            if (y < minCandleY) minCandleY = y;
+            if (y > maxCandleY) maxCandleY = y;
+            colYSum += y;
+            colHits++;
+
+            if (isBull) {
+              bullPixels++;
+              if (x >= midX) recentBull++;
+            } else {
+              bearPixels++;
+              if (x >= midX) recentBear++;
+            }
+          }
+        }
+        if (colHits > 0) {
+          lastCandleY = colYSum / colHits;
+        }
+      }
+
+      // Draw visual support, resistance, and current price lines on screenshot
+      ctx.lineWidth = Math.max(2, Math.floor(w / 250));
+      ctx.setLineDash([8, 6]);
+
+      // Resistance line
+      ctx.strokeStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(xStart, minCandleY);
+      ctx.lineTo(xEnd, minCandleY);
+      ctx.stroke();
+
+      // Support line
+      ctx.strokeStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.moveTo(xStart, maxCandleY);
+      ctx.lineTo(xEnd, maxCandleY);
+      ctx.stroke();
+
+      // Current detected price line
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(xStart, lastCandleY);
+      ctx.lineTo(xEnd, lastCandleY);
+      ctx.stroke();
+
+      // Map Y-coordinates to real price
+      const priceSpan = highP - lowP;
+      const yToPrice = (yPos) => highP - ((yPos - yStart) / (yEnd - yStart)) * priceSpan;
+
+      const currentPrice = yToPrice(lastCandleY);
+      const resPrice = yToPrice(minCandleY);
+      const supPrice = yToPrice(maxCandleY);
+
+      const isBullish = recentBull >= recentBear;
+      const badge = document.getElementById('biasBadge');
+      const pair = document.getElementById('pair').value.trim().toUpperCase();
+      const lots = parseFloat(document.getElementById('lots').value) || 0.1;
+
+      const decimals = pair.includes('JPY') ? 3 : (pair.includes('XAU') ? 2 : 5);
+      let entry = currentPrice;
+      let sl, tp1, tp2;
+
+      if (isBullish) {
+        badge.textContent = 'BULLISH MOMENTUM DETECTED';
+        badge.className = 'badge buy';
+        sl = Math.min(supPrice, entry - priceSpan * 0.18);
+        const risk = Math.abs(entry - sl);
+        tp1 = entry + risk * 1.5;
+        tp2 = entry + risk * 2.5;
+        document.getElementById('analysisText').textContent =
+          `Recent candles show stronger buying pressure (${recentBull} bull vs ${recentBear} bear candle signals). Price is holding above detected support near ${supPrice.toFixed(decimals)}.`;
       } else {
-        cnds.forEach((c, i) => {
-          const x = 20 + i * slot + slot / 2; lastX = x; const col = c.c >= c.o ? '#26a69a' : '#ef5350';
-          ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
-          ctx.fillRect(x - bw / 2, Math.min(toY(c.o), toY(c.c)), bw, Math.max(3, Math.abs(toY(c.c) - toY(c.o))));
-        });
+        badge.textContent = 'BEARISH MOMENTUM DETECTED';
+        badge.className = 'badge sell';
+        sl = Math.max(resPrice, entry + priceSpan * 0.18);
+        const risk = Math.abs(sl - entry);
+        tp1 = entry - risk * 1.5;
+        tp2 = entry - risk * 2.5;
+        document.getElementById('analysisText').textContent =
+          `Recent candles show stronger selling pressure (${recentBear} bear vs ${recentBull} bull candle signals). Price is trading below detected resistance near ${resPrice.toFixed(decimals)}.`;
       }
-      if (ind) {
-        [[ema(cl, 20), '#f59e0b'], [ema(cl, 50), '#a855f7']].forEach(([arr, col]) => {
-          ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
-          arr.forEach((v, i) => { const x = 20 + i * slot + slot / 2; i === 0 ? ctx.moveTo(x, toY(v)) : ctx.lineTo(x, toY(v)); }); ctx.stroke();
-        });
-        ctx.fillStyle = '#0f131c'; ctx.fillRect(0, mH, ax, subH);
-        const rs = rsi(cl, 14); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
-        rs.forEach((v, i) => { const x = 20 + i * slot + slot / 2, y = mH + subH - (v / 100) * subH; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }); ctx.stroke();
-        ctx.fillStyle = '#787b86'; ctx.fillText(`RSI(14): ${rs[rs.length - 1].toFixed(1)}`, 10, mH + 22);
-      }
-      hlines.forEach(p => { ctx.strokeStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(0, toY(p)); ctx.lineTo(ax, toY(p)); ctx.stroke(); });
 
-      const last = cnds[cnds.length - 1], bidY = toY(last.c);
-      ctx.fillStyle = '#26a69a'; ctx.fillRect(ax + 4, bidY - 14, 126, 28); ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(last.c.toFixed(s.dec), ax + 67, bidY + 6);
-      if (setup) drawBox(lastX + 8, 120, toY(setup.e), toY(setup.sl), toY(setup.tp), setup.sh, ax, { e: setup.e.toFixed(s.dec), sl: setup.sl.toFixed(s.dec), tp: setup.tp.toFixed(s.dec) });
+      const isJpy = pair.includes('JPY');
+      const isGold = pair.includes('XAU');
+      const pipMult = isGold ? 10 : (isJpy ? 100 : 10000);
+      const pipVal = isGold ? 10 : (isJpy ? 6.5 : 10);
 
-      document.getElementById('ohlcTxt').textContent = `${cur} M${tf} O:${last.o.toFixed(s.dec)} C:${last.c.toFixed(s.dec)}`;
-      document.getElementById('bidTxt').textContent = last.c.toFixed(s.dec);
-      document.getElementById('askTxt').textContent = (last.c + s.sp).toFixed(s.dec);
+      const profit1 = Math.abs(tp1 - entry) * pipMult * pipVal * lots;
+      const profit2 = Math.abs(tp2 - entry) * pipMult * pipVal * lots;
+
+      document.getElementById('entryOut').textContent = entry.toFixed(decimals);
+      document.getElementById('slOut').textContent = sl.toFixed(decimals);
+      document.getElementById('tp1Out').textContent = tp1.toFixed(decimals);
+      document.getElementById('tp2Out').textContent = tp2.toFixed(decimals);
+      document.getElementById('profitOut').textContent = `+$${profit1.toFixed(2)}  /  +$${profit2.toFixed(2)}`;
+
+      document.getElementById('resultBox').style.display = 'block';
     }
-
-    function updMW() {
-      document.getElementById('mwList').innerHTML = Object.keys(syms).map(k => `<div class="mw-row ${k === cur ? 'on' : ''}" onclick="setSym('${k}')"><strong>${k}</strong><span style="color:#26a69a">${syms[k].p.toFixed(syms[k].dec)}</span></div>`).join('');
-    }
-
-    init(); updMW(); renderBox();
-    setInterval(async () => {
-      const live = await getSpot(cur), s = syms[cur];
-      s.p = live || s.p + (Math.random() - 0.5) * s.sp * 0.4;
-      if (!img && cnds.length) { const l = cnds[cnds.length - 1]; l.c = s.p; l.h = Math.max(l.h, s.p); l.l = Math.min(l.l, s.p); }
-      updMW(); renderBox(); draw();
-    }, 2500);
   </script>
 </body>
 </html>
