@@ -3,206 +3,284 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Forex Market Analyzer</title>
-  <script src="https://jsdelivr.net"></script>
+  <title>AI Candle & Chart Analyzer</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
-    h1 { font-size: 1.4rem; margin: 0 0 16px; color: #38bdf8; text-align: center; }
-    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-    h2 { font-size: 1.05rem; margin: 0 0 12px; color: #e2e8f0; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 4px; }
-    input, select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.95rem; }
-    button { width: 100%; padding: 12px; margin-top: 12px; border: none; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: 700; font-size: 1rem; cursor: pointer; }
-    button:active { opacity: 0.9; }
-    .btn-clear { background: #334155; color: #f8fafc; margin-top: 8px; padding: 8px; font-size: 0.85rem; }
-    .result-box { margin-top: 12px; padding: 12px; border-radius: 8px; background: #0f172a; display: flex; justify-content: space-between; align-items: center; }
-    .profit { color: #4ade80; font-weight: 700; }
-    .loss { color: #f87171; font-weight: 700; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.85rem; }
-    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #334155; }
-    th { color: #94a3b8; }
-    .del-btn { background: #ef4444; color: white; border: none; border-radius: 4px; padding: 4px 8px; width: auto; margin: 0; font-size: 0.75rem; }
+    body { margin: 0; padding: 16px; background: #0b1120; color: #f8fafc; }
+    h1 { font-size: 1.35rem; margin: 0 0 6px; color: #38bdf8; text-align: center; }
+    .sub { text-align: center; font-size: 0.8rem; color: #94a3b8; margin-bottom: 16px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 16px; border: 1px solid #334155; }
+    h2 { font-size: 1rem; margin: 0 0 12px; color: #e2e8f0; }
+    .upload-box { border: 2px dashed #38bdf8; border-radius: 10px; padding: 20px; text-align: center; background: #0f172a; cursor: pointer; display: block; }
+    .upload-box input { display: none; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    label.field { display: block; font-size: 0.78rem; color: #94a3b8; margin-bottom: 4px; }
+    input[type="number"], input[type="text"], select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.92rem; }
+    button { width: 100%; padding: 13px; margin-top: 14px; border: none; border-radius: 8px; background: #22c55e; color: #052e16; font-weight: 700; font-size: 1rem; cursor: pointer; }
+    canvas { width: 100%; border-radius: 8px; margin-top: 12px; display: none; border: 1px solid #475569; }
+    .signal-box { display: none; margin-top: 14px; padding: 14px; border-radius: 10px; background: #0f172a; border-left: 4px solid #38bdf8; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-weight: 800; font-size: 0.95rem; margin-bottom: 8px; }
+    .buy { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .sell { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .neutral { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+    .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .lvl { background: #1e293b; padding: 10px; border-radius: 8px; }
+    .lvl span { display: block; font-size: 0.75rem; color: #94a3b8; }
+    .lvl strong { font-size: 1rem; }
+    .disclaimer { font-size: 0.72rem; color: #64748b; margin-top: 12px; line-height: 1.4; }
   </style>
 </head>
 <body>
-  <h1>Forex Market Analyzer</h1>
+  <h1>Forex Candle Screenshot Analyzer</h1>
+  <div class="sub">Upload an MT5 or TradingView screenshot to scan candles & levels</div>
 
   <div class="card">
-    <h2>1. Analyze Pair & Calculate P/L</h2>
+    <h2>1. Upload Market Screenshot</h2>
+    <label class="upload-box">
+      <div style="font-size: 1.5rem; margin-bottom: 4px;">📸</div>
+      <div id="fileLabel" style="font-weight: 600; color: #38bdf8;">Tap to Choose Chart Screenshot</div>
+      <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 4px;">Supports MT5, TradingView, Exness charts</div>
+      <input type="file" id="chartInput" accept="image/*" onchange="loadScreenshot(event)" />
+    </label>
+
+    <canvas id="chartCanvas"></canvas>
+
     <div class="grid">
       <div>
-        <label>Currency Pair</label>
-        <input type="text" id="pair" value="EUR/USD" placeholder="e.g. XAU/USD" />
+        <label class="field">Pair (e.g. XAU/USD)</label>
+        <input type="text" id="pair" value="XAU/USD" />
       </div>
       <div>
-        <label>Direction</label>
-        <select id="direction">
-          <option value="buy">Buy (Long)</option>
-          <option value="sell">Sell (Short)</option>
+        <label class="field">Candle Color Style</label>
+        <select id="theme">
+          <option value="greenred">Green Bull / Red Bear</option>
+          <option value="mt5default">White/Green Bull / Black/Red Bear</option>
         </select>
       </div>
       <div>
-        <label>Entry Price</label>
-        <input type="number" id="entry" step="any" placeholder="1.0850" />
+        <label class="field">Top Price on Chart</label>
+        <input type="number" id="highPrice" step="any" placeholder="e.g. 2665.00" />
       </div>
       <div>
-        <label>Current / Exit Price</label>
-        <input type="number" id="exit" step="any" placeholder="1.0920" />
+        <label class="field">Bottom Price on Chart</label>
+        <input type="number" id="lowPrice" step="any" placeholder="e.g. 2630.00" />
       </div>
       <div style="grid-column: span 2;">
-        <label>Lot Size (Standard = 1.0, Mini = 0.1, Micro = 0.01)</label>
+        <label class="field">Lot Size (for Estimated Profit $)</label>
         <input type="number" id="lots" step="any" value="0.10" />
       </div>
     </div>
-    <button onclick="analyzeTrade()">Calculate & Add to List</button>
 
-    <div class="result-box" id="summary" style="display:none;">
-      <div>
-        <div style="font-size:0.8rem; color:#94a3b8;">Price Change</div>
-        <div id="pctOut" style="font-size:1.1rem; font-weight:700;">0.00%</div>
+    <button onclick="analyzeCandles()">Scan Candles & Calculate TP / SL</button>
+
+    <div class="signal-box" id="resultBox">
+      <div id="biasBadge" class="badge buy">BULLISH SETUP</div>
+      <div id="analysisText" style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.45;"></div>
+
+      <div class="levels">
+        <div class="lvl">
+          <span>Suggested Entry</span>
+          <strong id="entryOut" style="color: #38bdf8;">-</strong>
+        </div>
+        <div class="lvl">
+          <span>Stop-Loss (SL)</span>
+          <strong id="slOut" style="color: #f87171;">-</strong>
+        </div>
+        <div class="lvl">
+          <span>Take-Profit 1 (1:1.5)</span>
+          <strong id="tp1Out" style="color: #4ade80;">-</strong>
+        </div>
+        <div class="lvl">
+          <span>Take-Profit 2 (1:2.5)</span>
+          <strong id="tp2Out" style="color: #4ade80;">-</strong>
+        </div>
       </div>
-      <div style="text-align:right;">
-        <div style="font-size:0.8rem; color:#94a3b8;">Est. Profit / Loss</div>
-        <div id="plOut" style="font-size:1.1rem;">$0.00</div>
+
+      <div class="lvl" style="margin-top: 8px; text-align: center;">
+        <span>Estimated Profit at TP1 / TP2</span>
+        <strong id="profitOut" style="color: #4ade80;">$0.00 / $0.00</strong>
+      </div>
+
+      <div class="disclaimer">
+        Technical scanner estimates support/resistance from visible candle pixels. Always verify spread, news events, and risk management before trading.
       </div>
     </div>
   </div>
 
-  <div class="card">
-    <h2>2. Price Change Comparison (%)</h2>
-    <canvas id="priceChart" height="180"></canvas>
-  </div>
-
-  <div class="card">
-    <h2>3. Tracked Pairs List</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Pair</th>
-          <th>Entry → Exit</th>
-          <th>Change</th>
-          <th>P/L</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody id="watchlist"></tbody>
-    </table>
-    <button class="btn-clear" onclick="clearAll()">Clear All</button>
-  </div>
-
   <script>
-    let trades = JSON.parse(localStorage.getItem('fxTrades')) || [
-      { pair: 'EUR/USD', direction: 'buy', entry: 1.0820, exit: 1.0895, lots: 0.1 },
-      { pair: 'GBP/USD', direction: 'sell', entry: 1.2710, exit: 1.2640, lots: 0.1 },
-      { pair: 'USD/JPY', direction: 'buy', entry: 154.20, exit: 153.50, lots: 0.1 }
-    ];
+    let loadedImg = null;
 
-    let chart;
+    function loadScreenshot(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      document.getElementById('fileLabel').textContent = 'Loaded: ' + file.name;
 
-    function calcStats(t) {
-      const diff = t.direction === 'buy' ? (t.exit - t.entry) : (t.entry - t.exit);
-      const pct = ((diff / t.entry) * 100);
-      const isJpy = t.pair.toUpperCase().includes('JPY');
-      const isGold = t.pair.toUpperCase().includes('XAU');
-      const pipMultiplier = isGold ? 10 : (isJpy ? 100 : 10000);
-      const pips = diff * pipMultiplier;
-      const pipValue = isGold ? 10 : (isJpy ? 6.5 : 10);
-      const pl = pips * pipValue * t.lots;
-      return { pct, pl };
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          loadedImg = img;
+          const canvas = document.getElementById('chartCanvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          canvas.style.display = 'block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
-    function analyzeTrade() {
-      const pair = document.getElementById('pair').value.trim().toUpperCase() || 'EUR/USD';
-      const direction = document.getElementById('direction').value;
-      const entry = parseFloat(document.getElementById('entry').value);
-      const exit = parseFloat(document.getElementById('exit').value);
-      const lots = parseFloat(document.getElementById('lots').value) || 0.1;
-
-      if (!entry || !exit) {
-        alert('Please enter both Entry and Exit prices.');
+    function analyzeCandles() {
+      if (!loadedImg) {
+        alert('Please tap above to upload a chart screenshot first.');
         return;
       }
 
-      const trade = { pair, direction, entry, exit, lots };
-      const { pct, pl } = calcStats(trade);
+      const highP = parseFloat(document.getElementById('highPrice').value);
+      const lowP = parseFloat(document.getElementById('lowPrice').value);
+      if (!highP || !lowP || highP <= lowP) {
+        alert('Enter the Top Price and Bottom Price visible on the right side of your chart screenshot.');
+        return;
+      }
 
-      document.getElementById('summary').style.display = 'flex';
-      const pctEl = document.getElementById('pctOut');
-      const plEl = document.getElementById('plOut');
+      const canvas = document.getElementById('chartCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(loadedImg, 0, 0);
 
-      pctEl.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
-      pctEl.className = pct >= 0 ? 'profit' : 'loss';
+      const w = canvas.width;
+      const h = canvas.height;
+      // Focus on central chart area (ignore top/bottom toolbars & right price axis)
+      const xStart = Math.floor(w * 0.08);
+      const xEnd = Math.floor(w * 0.84);
+      const yStart = Math.floor(h * 0.12);
+      const yEnd = Math.floor(h * 0.86);
 
-      plEl.textContent = (pl >= 0 ? '+$' : '-$') + Math.abs(pl).toFixed(2);
-      plEl.className = pl >= 0 ? 'profit' : 'loss';
+      const imgData = ctx.getImageData(0, 0, w, h).data;
 
-      trades.unshift(trade);
-      saveAndRender();
-    }
+      let bullPixels = 0;
+      let bearPixels = 0;
+      let recentBull = 0;
+      let recentBear = 0;
+      let minCandleY = yEnd;
+      let maxCandleY = yStart;
+      let lastCandleY = (yStart + yEnd) / 2;
 
-    function removeTrade(index) {
-      trades.splice(index, 1);
-      saveAndRender();
-    }
+      const midX = xStart + (xEnd - xStart) * 0.65;
 
-    function clearAll() {
-      trades = [];
-      saveAndRender();
-    }
+      for (let x = xStart; x < xEnd; x += 2) {
+        let colYSum = 0;
+        let colHits = 0;
 
-    function saveAndRender() {
-      localStorage.setItem('fxTrades', JSON.stringify(trades));
-      const tbody = document.getElementById('watchlist');
-      tbody.innerHTML = '';
+        for (let y = yStart; y < yEnd; y += 2) {
+          const idx = (y * w + x) * 4;
+          const r = imgData[idx];
+          const g = imgData[idx + 1];
+          const b = imgData[idx + 2];
 
-      trades.forEach((t, i) => {
-        const { pct, pl } = calcStats(t);
-        const cls = pl >= 0 ? 'profit' : 'loss';
-        tbody.innerHTML += `
-          <tr>
-            <td><strong>${t.pair}</strong><br><span style="font-size:0.7rem;color:#94a3b8;">${t.direction.toUpperCase()} (${t.lots})</span></td>
-            <td>${t.entry} → ${t.exit}</td>
-            <td class="${cls}">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</td>
-            <td class="${cls}">${pl >= 0 ? '+$' : '-$'}${Math.abs(pl).toFixed(2)}</td>
-            <td><button class="del-btn" onclick="removeTrade(${i})">X</button></td>
-          </tr>
-        `;
-      });
+          const isBull = (g > r + 25 && g > 90) || (b > r + 35 && g > 110);
+          const isBear = (r > g + 30 && r > 100);
 
-      renderChart();
-    }
+          if (isBull || isBear) {
+            if (y < minCandleY) minCandleY = y;
+            if (y > maxCandleY) maxCandleY = y;
+            colYSum += y;
+            colHits++;
 
-    function renderChart() {
-      const ctx = document.getElementById('priceChart').getContext('2d');
-      const labels = trades.map(t => t.pair);
-      const data = trades.map(t => calcStats(t).pct.toFixed(2));
-      const colors = data.map(v => v >= 0 ? '#4ade80' : '#f87171');
-
-      if (chart) chart.destroy();
-      chart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [{
-            label: '% Gain / Loss',
-            data,
-            backgroundColor: colors,
-            borderRadius: 6
-          }]
-        },
-        options: {
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
-            y: { ticks: { color: '#cbd5e1' }, grid: { color: '#334155' } }
+            if (isBull) {
+              bullPixels++;
+              if (x >= midX) recentBull++;
+            } else {
+              bearPixels++;
+              if (x >= midX) recentBear++;
+            }
           }
         }
-      });
-    }
+        if (colHits > 0) {
+          lastCandleY = colYSum / colHits;
+        }
+      }
 
-    saveAndRender();
+      // Draw visual support, resistance, and current price lines on screenshot
+      ctx.lineWidth = Math.max(2, Math.floor(w / 250));
+      ctx.setLineDash([8, 6]);
+
+      // Resistance line
+      ctx.strokeStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(xStart, minCandleY);
+      ctx.lineTo(xEnd, minCandleY);
+      ctx.stroke();
+
+      // Support line
+      ctx.strokeStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.moveTo(xStart, maxCandleY);
+      ctx.lineTo(xEnd, maxCandleY);
+      ctx.stroke();
+
+      // Current detected price line
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(xStart, lastCandleY);
+      ctx.lineTo(xEnd, lastCandleY);
+      ctx.stroke();
+
+      // Map Y-coordinates to real price
+      const priceSpan = highP - lowP;
+      const yToPrice = (yPos) => highP - ((yPos - yStart) / (yEnd - yStart)) * priceSpan;
+
+      const currentPrice = yToPrice(lastCandleY);
+      const resPrice = yToPrice(minCandleY);
+      const supPrice = yToPrice(maxCandleY);
+
+      const isBullish = recentBull >= recentBear;
+      const badge = document.getElementById('biasBadge');
+      const pair = document.getElementById('pair').value.trim().toUpperCase();
+      const lots = parseFloat(document.getElementById('lots').value) || 0.1;
+
+      const decimals = pair.includes('JPY') ? 3 : (pair.includes('XAU') ? 2 : 5);
+      let entry = currentPrice;
+      let sl, tp1, tp2;
+
+      if (isBullish) {
+        badge.textContent = 'BULLISH MOMENTUM DETECTED';
+        badge.className = 'badge buy';
+        sl = Math.min(supPrice, entry - priceSpan * 0.18);
+        const risk = Math.abs(entry - sl);
+        tp1 = entry + risk * 1.5;
+        tp2 = entry + risk * 2.5;
+        document.getElementById('analysisText').textContent =
+          `Recent candles show stronger buying pressure (${recentBull} bull vs ${recentBear} bear candle signals). Price is holding above detected support near ${supPrice.toFixed(decimals)}.`;
+      } else {
+        badge.textContent = 'BEARISH MOMENTUM DETECTED';
+        badge.className = 'badge sell';
+        sl = Math.max(resPrice, entry + priceSpan * 0.18);
+        const risk = Math.abs(sl - entry);
+        tp1 = entry - risk * 1.5;
+        tp2 = entry - risk * 2.5;
+        document.getElementById('analysisText').textContent =
+          `Recent candles show stronger selling pressure (${recentBear} bear vs ${recentBull} bull candle signals). Price is trading below detected resistance near ${resPrice.toFixed(decimals)}.`;
+      }
+
+      const isJpy = pair.includes('JPY');
+      const isGold = pair.includes('XAU');
+      const pipMult = isGold ? 10 : (isJpy ? 100 : 10000);
+      const pipVal = isGold ? 10 : (isJpy ? 6.5 : 10);
+
+      const profit1 = Math.abs(tp1 - entry) * pipMult * pipVal * lots;
+      const profit2 = Math.abs(tp2 - entry) * pipMult * pipVal * lots;
+
+      document.getElementById('entryOut').textContent = entry.toFixed(decimals);
+      document.getElementById('slOut').textContent = sl.toFixed(decimals);
+      document.getElementById('tp1Out').textContent = tp1.toFixed(decimals);
+      document.getElementById('tp2Out').textContent = tp2.toFixed(decimals);
+      document.getElementById('profitOut').textContent = `+$${profit1.toFixed(2)}  /  +$${profit2.toFixed(2)}`;
+
+      document.getElementById('resultBox').style.display = 'block';
+    }
   </script>
 </body>
 </html>
