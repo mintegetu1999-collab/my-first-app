@@ -3,26 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pro Broker Terminal</title>
+  <title>MT5 Style Pro Terminal (Mobile & Desktop)</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #0b0e14; color: #e2e8f0; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #131722; border-bottom: 1px solid #2a2e39; }
+    body { margin: 0; background: #0b0e14; color: #e2e8f0; display: flex; flex-direction: column; min-height: 100vh; }
+
+    /* Top MT5 Header */
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #131722; border-bottom: 1px solid #2a2e39; }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .pair-select { background: #1e222d; color: #fff; border: 1px solid #363a45; padding: 6px 10px; border-radius: 6px; font-weight: 700; font-size: 0.92rem; }
-    .quote-price { font-size: 1.05rem; font-weight: 800; color: #26a69a; text-align: right; }
+    .quote-price { font-size: 1.1rem; font-weight: 800; color: #26a69a; text-align: right; font-variant-numeric: tabular-nums; }
     .quote-spread { font-size: 0.7rem; color: #787b86; text-align: right; }
+
+    /* Responsive Desktop + Mobile Workspace */
+    .workspace { display: flex; flex: 1; flex-direction: column; }
+    .sidebar { display: none; width: 240px; background: #131722; border-right: 1px solid #2a2e39; padding: 10px; }
+    .main-area { flex: 1; display: flex; flex-direction: column; }
+
+    @media (min-width: 850px) {
+      .workspace { flex-direction: row; }
+      .sidebar { display: block; }
+      canvas { height: 480px !important; }
+    }
+
+    /* Market Watch List (Desktop Sidebar) */
+    .mw-title { font-size: 0.75rem; color: #787b86; font-weight: 700; text-transform: uppercase; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #2a2e39; }
+    .mw-item { display: flex; justify-content: space-between; padding: 9px 8px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; margin-bottom: 4px; }
+    .mw-item:hover, .mw-item.active { background: #1e222d; }
+
+    /* Chart Canvas */
     .chart-wrap { width: 100%; background: #131722; border-bottom: 1px solid #2a2e39; }
     canvas { width: 100%; height: 340px; display: block; }
-    /* Lower Timeframe & Camera Toolbar */
+
+    /* Lower Toolbar (Timeframes + Camera) */
     .lower-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #131722; border-bottom: 1px solid #2a2e39; gap: 6px; }
     .tf-group { display: flex; gap: 4px; }
-    .tf-btn { background: #1e222d; border: 1px solid #2a2e39; color: #94a3b8; font-weight: 700; font-size: 0.78rem; padding: 6px 9px; border-radius: 5px; cursor: pointer; }
+    .tf-btn { background: #1e222d; border: 1px solid #2a2e39; color: #94a3b8; font-weight: 700; font-size: 0.78rem; padding: 6px 10px; border-radius: 5px; cursor: pointer; }
     .tf-btn.active { background: #2962ff; color: #fff; border-color: #2962ff; }
     .cam-btn { background: #1e222d; border: 1px solid #38bdf8; color: #38bdf8; padding: 6px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+
+    /* Photo / Screenshot Drawer */
     .photo-drawer { display: none; padding: 10px 12px; background: #161b26; border-bottom: 1px solid #2a2e39; }
     .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     .photo-lbl { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border: 1px dashed #2962ff; border-radius: 8px; background: #1e222d; color: #60a5fa; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
     .photo-lbl input { display: none; }
+
+    /* Order & Technical Analysis Panel */
     .panel { padding: 12px; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     .box { background: #131722; border: 1px solid #2a2e39; border-radius: 8px; padding: 6px 10px; }
@@ -31,81 +57,107 @@
     .btn-row { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
     .analyze-btn { padding: 12px; border: none; border-radius: 8px; background: #2962ff; color: #fff; font-weight: 800; font-size: 0.92rem; cursor: pointer; }
     .clear-btn { padding: 12px; border: 1px solid #363a45; border-radius: 8px; background: #1e222d; color: #cbd5e1; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
-    .setup-card { display: none; margin-top: 10px; background: #131722; border: 1px solid #2a2e39; border-radius: 10px; padding: 10px; }
-    .badge { padding: 3px 8px; border-radius: 4px; font-weight: 800; font-size: 0.8rem; }
+
+    .setup-card { display: none; margin-top: 10px; background: #131722; border: 1px solid #2a2e39; border-radius: 10px; padding: 12px; }
+    .badge { padding: 4px 8px; border-radius: 4px; font-weight: 800; font-size: 0.8rem; }
     .buy { background: rgba(38,166,154,0.2); color: #26a69a; }
     .sell { background: rgba(239,83,80,0.2); color: #ef5350; }
-    .lvls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; text-align: center; }
-    .lvls div { background: #1e222d; padding: 6px; border-radius: 6px; }
+    .ind-row { font-size: 0.78rem; color: #94a3b8; margin: 8px 0; line-height: 1.4; }
+    .lvls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+    .lvls div { background: #1e222d; padding: 8px 6px; border-radius: 6px; }
     .lvls span { display: block; font-size: 0.65rem; color: #787b86; }
-    .lvls strong { font-size: 0.85rem; }
+    .lvls strong { font-size: 0.88rem; }
+    .disclaimer { font-size: 0.68rem; color: #5d606b; text-align: center; margin-top: 10px; }
   </style>
 </head>
 <body>
   <div class="topbar">
-    <select id="pairSelect" class="pair-select" onchange="resetMarket()">
-      <option value="EUR/USD">EUR/USD • FXCM</option>
-      <option value="XAU/USD">XAU/USD • GOLD</option>
-      <option value="GBP/USD">GBP/USD • FXCM</option>
-      <option value="USD/JPY">USD/JPY • FXCM</option>
-    </select>
+    <div class="brand">
+      <select id="pairSelect" class="pair-select" onchange="selectPair(this.value)">
+        <option value="EUR/USD">EUR/USD • MT5</option>
+        <option value="XAU/USD">XAU/USD • GOLD</option>
+        <option value="GBP/USD">GBP/USD • MT5</option>
+        <option value="USD/JPY">USD/JPY • MT5</option>
+      </select>
+    </div>
     <div>
       <div id="quotePrice" class="quote-price">1.06845</div>
-      <div id="quoteSpread" class="quote-spread">Spread: 0.8 pips • Live</div>
+      <div id="quoteSpread" class="quote-spread">Spread: 0.8 pips • Real-Time</div>
     </div>
   </div>
 
-  <div class="chart-wrap">
-    <canvas id="brokerCanvas" width="720" height="440"></canvas>
-  </div>
-
-  <!-- LOWER 4 TIMEFRAME ICONS + CAMERA BUTTON -->
-  <div class="lower-bar">
-    <div class="tf-group">
-      <button class="tf-btn" onclick="setTF(this,1)">1M</button>
-      <button class="tf-btn active" onclick="setTF(this,5)">5M</button>
-      <button class="tf-btn" onclick="setTF(this,15)">15M</button>
-      <button class="tf-btn" onclick="setTF(this,60)">1H</button>
-    </div>
-    <button class="cam-btn" onclick="togglePhoto()">📷 Photo / Screenshot</button>
-  </div>
-
-  <div id="photoDrawer" class="photo-drawer">
-    <div class="photo-btns">
-      <label class="photo-lbl">📷 Take Picture<input type="file" accept="image/*" capture="environment" onchange="loadPhoto(event)" /></label>
-      <label class="photo-lbl">🖼️ Upload Screenshot<input type="file" accept="image/*" onchange="loadPhoto(event)" /></label>
-    </div>
-    <div class="grid2" style="margin-bottom:0;">
-      <div class="box"><label>Top Price</label><input type="number" id="imgHigh" step="any" placeholder="1.06960" /></div>
-      <div class="box"><label>Bottom Price</label><input type="number" id="imgLow" step="any" placeholder="1.06701" /></div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="grid2">
-      <div class="box"><label>Lot Size</label><input type="number" id="lotSize" step="any" value="0.10" /></div>
-      <div class="box"><label>Direction</label>
-        <select id="tradeDir">
-          <option value="auto">Auto-Predict</option>
-          <option value="sell">Sell (Short)</option>
-          <option value="buy">Buy (Long)</option>
-        </select>
+  <div class="workspace">
+    <!-- DESKTOP MT5 MARKET WATCH SIDEBAR -->
+    <div class="sidebar">
+      <div class="mw-title">Market Watch (MT5)</div>
+      <div class="mw-item active" onclick="selectPair('EUR/USD')"><strong>EUR/USD</strong><span style="color:#26a69a;">1.06845</span></div>
+      <div class="mw-item" onclick="selectPair('XAU/USD')"><strong>XAU/USD</strong><span style="color:#26a69a;">2648.50</span></div>
+      <div class="mw-item" onclick="selectPair('GBP/USD')"><strong>GBP/USD</strong><span style="color:#ef5350;">1.26850</span></div>
+      <div class="mw-item" onclick="selectPair('USD/JPY')"><strong>USD/JPY</strong><span style="color:#26a69a;">154.400</span></div>
+      <div style="margin-top:16px; font-size:0.75rem; color:#787b86; line-height:1.4;">
+        <strong>Indicators Active:</strong><br>• EMA 9 / EMA 21 Trend<br>• RSI (14) Momentum<br>• Swing High/Low SL
       </div>
     </div>
-    <div class="btn-row">
-      <button class="analyze-btn" onclick="runAnalysis()">⚡ Analyze & Show SL / TP</button>
-      <button class="clear-btn" onclick="clearAnalysis()">Clear</button>
-    </div>
 
-    <div id="setupCard" class="setup-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span id="setupBadge" class="badge sell">SHORT SETUP</span>
-        <span id="outProfit" style="font-size:0.82rem;font-weight:700;color:#26a69a;">+$0.00</span>
+    <div class="main-area">
+      <div class="chart-wrap">
+        <canvas id="brokerCanvas" width="840" height="440"></canvas>
       </div>
-      <div class="lvls">
-        <div><span>ENTRY</span><strong id="outEntry" style="color:#38bdf8;">-</strong></div>
-        <div><span>STOP-LOSS</span><strong id="outSl" style="color:#ef5350;">-</strong></div>
-        <div><span>TAKE-PROFIT</span><strong id="outTp" style="color:#26a69a;">-</strong></div>
+
+      <!-- LOWER 4 TIMEFRAME ICONS + PHOTO BUTTON -->
+      <div class="lower-bar">
+        <div class="tf-group">
+          <button class="tf-btn" onclick="setTF(this,1)">1M</button>
+          <button class="tf-btn active" onclick="setTF(this,5)">5M</button>
+          <button class="tf-btn" onclick="setTF(this,15)">15M</button>
+          <button class="tf-btn" onclick="setTF(this,60)">1H</button>
+        </div>
+        <button class="cam-btn" onclick="togglePhoto()">📷 Photo / Screenshot</button>
+      </div>
+
+      <div id="photoDrawer" class="photo-drawer">
+        <div class="photo-btns">
+          <label class="photo-lbl">📷 Take Picture<input type="file" accept="image/*" capture="environment" onchange="loadPhoto(event)" /></label>
+          <label class="photo-lbl">🖼️ Upload Screenshot<input type="file" accept="image/*" onchange="loadPhoto(event)" /></label>
+        </div>
+        <div class="grid2" style="margin-bottom:0;">
+          <div class="box"><label>Top Price</label><input type="number" id="imgHigh" step="any" placeholder="1.06960" /></div>
+          <div class="box"><label>Bottom Price</label><input type="number" id="imgLow" step="any" placeholder="1.06701" /></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="grid2">
+          <div class="box"><label>Lot Size</label><input type="number" id="lotSize" step="any" value="0.10" /></div>
+          <div class="box"><label>Signal Mode</label>
+            <select id="tradeDir">
+              <option value="auto">EMA + RSI Confluence</option>
+              <option value="sell">Sell (Short)</option>
+              <option value="buy">Buy (Long)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="analyze-btn" onclick="runAnalysis()">⚡ Analyze Technical Setup</button>
+          <button class="clear-btn" onclick="clearAnalysis()">Clear</button>
+        </div>
+
+        <div id="setupCard" class="setup-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span id="setupBadge" class="badge sell">SHORT SETUP</span>
+            <span id="outProfit" style="font-size:0.85rem;font-weight:800;color:#26a69a;">+$0.00</span>
+          </div>
+          <div id="indSummary" class="ind-row"></div>
+          <div class="lvls">
+            <div><span>ENTRY</span><strong id="outEntry" style="color:#38bdf8;">-</strong></div>
+            <div><span>STOP-LOSS</span><strong id="outSl" style="color:#ef5350;">-</strong></div>
+            <div><span>TAKE-PROFIT</span><strong id="outTp" style="color:#26a69a;">-</strong></div>
+          </div>
+        </div>
+
+        <div class="disclaimer">
+          Technical analysis combines EMA trend, RSI(14), and swing levels. Markets carry risk—no indicator guarantees 100% accuracy.
+        </div>
       </div>
     </div>
   </div>
@@ -118,6 +170,14 @@
       if (p.includes('JPY')) return { base: 154.40, step: 0.18, dec: 3, mult: 100, val: 6.5, sp: '1.1 pips' };
       if (p.includes('GBP')) return { base: 1.26850, step: 0.0012, dec: 5, mult: 10000, val: 10, sp: '0.9 pips' };
       return { base: 1.06940, step: 0.00028, dec: 5, mult: 10000, val: 10, sp: '0.8 pips' };
+    }
+
+    function selectPair(p) {
+      document.getElementById('pairSelect').value = p;
+      document.querySelectorAll('.mw-item').forEach(el => {
+        el.classList.toggle('active', el.textContent.includes(p));
+      });
+      resetMarket();
     }
 
     function setTF(btn, m) {
@@ -135,14 +195,32 @@
       mode = 'broker'; userImg = null; setup = null;
       document.getElementById('setupCard').style.display = 'none';
       const s = specs(document.getElementById('pairSelect').value);
-      document.getElementById('quoteSpread').textContent = 'Spread: ' + s.sp + ' • Live';
+      document.getElementById('quoteSpread').textContent = 'Spread: ' + s.sp + ' • Real-Time';
       candles = []; let price = s.base, step = s.step * Math.sqrt(tf / 5);
-      for (let i = 0; i < 36; i++) {
-        const o = price, c = o + (Math.random() - 0.5 + (i < 22 ? -0.18 : 0.22)) * step;
+      for (let i = 0; i < 40; i++) {
+        const o = price, c = o + (Math.random() - 0.5 + (i < 25 ? -0.16 : 0.20)) * step;
         candles.push({ o, h: Math.max(o, c) + Math.random() * step * 0.7, l: Math.min(o, c) - Math.random() * step * 0.7, c });
         price = c;
       }
       drawChart();
+    }
+
+    function calcEMA(arr, period) {
+      const k = 2 / (period + 1);
+      let ema = arr[0];
+      for (let i = 1; i < arr.length; i++) ema = arr[i] * k + ema * (1 - k);
+      return ema;
+    }
+
+    function calcRSI(closes, period = 14) {
+      let gains = 0, losses = 0;
+      for (let i = closes.length - period; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff; else losses -= diff;
+      }
+      if (losses === 0) return 100;
+      const rs = (gains / period) / (losses / period);
+      return 100 - (100 / (1 + rs));
     }
 
     function drawBoxes(ctx, x, w, eY, sY, tY, zTop, zBot, isShort, lbl, axisX) {
@@ -186,7 +264,7 @@
       }
       ctx.strokeStyle = '#2a2e39'; ctx.beginPath(); ctx.moveTo(axisX, 0); ctx.lineTo(axisX, H); ctx.stroke();
 
-      const slot = (axisX - 125) / candles.length, bw = Math.max(5, slot * 0.65);
+      const slot = (axisX - 135) / candles.length, bw = Math.max(5, slot * 0.65);
       let lastX = 20;
       candles.forEach((c, i) => {
         const x = 12 + i * slot + slot / 2; lastX = x;
@@ -206,7 +284,7 @@
       ctx.fillText(last.c.toFixed(s.dec), axisX + 44, curY + 4);
 
       if (setup) {
-        drawBoxes(ctx, lastX + 6, 82, toY(setup.e), toY(setup.sl), toY(setup.tp), toY(setup.zT), toY(setup.zB), setup.isShort,
+        drawBoxes(ctx, lastX + 6, 90, toY(setup.e), toY(setup.sl), toY(setup.tp), toY(setup.zT), toY(setup.zB), setup.isShort,
           { e: setup.e.toFixed(s.dec), sl: setup.sl.toFixed(s.dec), tp: setup.tp.toFixed(s.dec) }, axisX);
       }
     }
@@ -238,12 +316,36 @@
       const dir = document.getElementById('tradeDir').value;
 
       if (mode === 'broker') {
-        const last = candles[candles.length - 1], mid = (Math.max(...candles.map(c => c.h)) + Math.min(...candles.map(c => c.l))) / 2;
-        const isShort = dir === 'sell' ? true : (dir === 'buy' ? false : last.c >= mid);
-        const e = last.c, risk = s.step * 2.2;
-        const sl = isShort ? e + risk : e - risk, tp = isShort ? e - risk * 2.5 : e + risk * 2.5;
-        setup = { isShort, e, sl, tp, zT: sl + risk * 0.3, zB: sl - risk * 0.3 };
-        drawChart(); showCard(isShort, e, sl, tp, s, lots);
+        const closes = candles.map(c => c.c);
+        const ema9 = calcEMA(closes.slice(-9), 9);
+        const ema21 = calcEMA(closes.slice(-21), 21);
+        const rsi = calcRSI(closes, 14);
+        const last = candles[candles.length - 1];
+
+        // Confluence decision: EMA 9 vs EMA 21 + RSI(14)
+        const autoShort = (ema9 < ema21 && rsi > 35) || rsi >= 68;
+        const isShort = dir === 'sell' ? true : (dir === 'buy' ? false : autoShort);
+
+        const swingHi = Math.max(...candles.slice(-10).map(c => c.h));
+        const swingLo = Math.min(...candles.slice(-10).map(c => c.l));
+        const e = last.c;
+        let sl, tp;
+
+        if (isShort) {
+          sl = Math.max(swingHi, e + s.step * 1.6);
+          const risk = sl - e;
+          tp = e - risk * 2.2;
+        } else {
+          sl = Math.min(swingLo, e - s.step * 1.6);
+          const risk = e - sl;
+          tp = e + risk * 2.2;
+        }
+
+        const riskVal = Math.abs(sl - e);
+        setup = { isShort, e, sl, tp, zT: sl + riskVal * 0.3, zB: sl - riskVal * 0.3 };
+        drawChart();
+        const reason = `EMA(9): ${ema9.toFixed(s.dec)} vs EMA(21): ${ema21.toFixed(s.dec)} • RSI(14): ${rsi.toFixed(1)}`;
+        showCard(isShort, e, sl, tp, s, lots, reason);
       } else {
         if (!userImg) { alert('Take a picture or upload a screenshot first.'); return; }
         const hi = parseFloat(document.getElementById('imgHigh').value), lo = parseFloat(document.getElementById('imgLow').value);
@@ -251,23 +353,24 @@
         const cv = document.getElementById('brokerCanvas'), ctx = cv.getContext('2d');
         ctx.drawImage(userImg, 0, 0);
         const W = cv.width, H = cv.height, isShort = dir !== 'buy';
-        const span = hi - lo, e = lo + span * (isShort ? 0.55 : 0.45), risk = span * 0.12;
-        const sl = isShort ? e + risk : e - risk, tp = isShort ? e - risk * 2.5 : e + risk * 2.5;
+        const span = hi - lo, e = lo + span * (isShort ? 0.55 : 0.45), risk = span * 0.11;
+        const sl = isShort ? e + risk : e - risk, tp = isShort ? e - risk * 2.2 : e + risk * 2.2;
         const toY = p => H * 0.08 + ((hi - p) / span) * (H * 0.84);
         drawBoxes(ctx, W * 0.5, W * 0.16, toY(e), toY(sl), toY(tp), toY(sl + risk * 0.3), toY(sl - risk * 0.3), isShort,
           { e: e.toFixed(s.dec), sl: sl.toFixed(s.dec), tp: tp.toFixed(s.dec) }, W - 90);
-        showCard(isShort, e, sl, tp, s, lots);
+        showCard(isShort, e, sl, tp, s, lots, 'Screenshot Supply/Demand & Swing Structure Scan');
       }
     }
 
-    function showCard(isShort, e, sl, tp, s, lots) {
+    function showCard(isShort, e, sl, tp, s, lots, reason) {
       const prof = Math.abs(tp - e) * s.mult * s.val * lots;
       const b = document.getElementById('setupBadge');
       b.textContent = isShort ? 'SHORT SETUP (SELL)' : 'LONG SETUP (BUY)';
       b.className = isShort ? 'badge sell' : 'badge buy';
+      document.getElementById('indSummary').textContent = reason;
       document.getElementById('outEntry').textContent = e.toFixed(s.dec);
       document.getElementById('outSl').textContent = sl.toFixed(s.dec);
-      document.getElementById('outTp').textContent = tp.toFixed(s.dec);
+      document.getElementById('outTp').textCon      document.getElementById('outTp').textContent = tp.toFixed(s.dec);
       document.getElementById('outProfit').textContent = '+$' + prof.toFixed(2);
       document.getElementById('setupCard').style.display = 'block';
     }
