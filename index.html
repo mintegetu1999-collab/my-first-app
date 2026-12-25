@@ -1,183 +1,283 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pro Broker Terminal • Live Market</title>
-  <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #131722; color: #d1d4dc; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-    .topbar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; background: #1e222d; border-bottom: 1px solid #2a2e39; align-items: center; }
-    .btn { background: #2a2e39; border: 1px solid #363a45; color: #fff; padding: 7px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .btn-an { background: #089981; border-color: #089981; margin-left: auto; }
-    .btn-ph { color: #38bdf8; border-color: #38bdf8; }
-    .btn-ph input { display: none; }
-    .stage { flex: 1; position: relative; width: 100%; height: 100%; overflow: hidden; }
-    #tvBox { width: 100%; height: 100%; }
-    #photoBox { display: none; width: 100%; height: 100%; position: relative; background: #0b0e14; }
-    canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .photo-controls { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 10; background: rgba(19, 23, 34, 0.9); padding: 8px; border-radius: 6px; border: 1px solid #363a45; align-items: center; font-size: 12px; }
-    .photo-controls input { width: 82px; background: #131722; border: 1px solid #363a45; color: #fff; padding: 5px; border-radius: 4px; font-weight: 700; }
-    .sig { display: none; padding: 10px 12px; background: #1e222d; border-top: 1px solid #2a2e39; font-size: 13px; justify-content: space-between; align-items: center; gap: 8px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MARKET AI</title>
+<script src="https://s3.tradingview.com/tv.js"></script>
+<style>
+body {
+  margin:0;
+  background:#0b1220;
+  color:white;
+  font-family:Arial,sans-serif;
+  padding:18px;
+}
+h1 {color:#65e6cf}
+.panel {
+  background:#17243a;
+  padding:16px;
+  border-radius:12px;
+  margin:15px 0;
+}
+input,select,button {
+  padding:12px;
+  border-radius:7px;
+  border:0;
+  margin:5px 0;
+  max-width:100%;
+}
+button {
+  background:#65e6cf;
+  color:#071820;
+  font-weight:bold;
+  cursor:pointer;
+}
+#chart {height:500px;width:100%}
+.result {font-size:18px;font-weight:bold}
+.green {color:#65e6a9}
+.red {color:#ff8585}
+.yellow {color:#ffcf70}
+</style>
 </head>
 <body>
-  <div class="topbar">
-    <select id="pair" class="btn" onchange="startChart()">
-      <option value="FX:EURUSD">EUR/USD</option>
-      <option value="OANDA:XAUUSD">XAU/USD (Gold)</option>
-      <option value="FX:GBPUSD">GBP/USD</option>
-      <option value="FX:USDJPY">USD/JPY</option>
-      <option value="BINANCE:BTCUSDT">BTC/USD</option>
-    </select>
-    <button class="btn btn-an" onclick="analyze()">⚡ Analyze</button>
-    <label class="btn btn-ph">📷 Picture<input type="file" accept="image/*" capture="environment" onchange="loadImg(event)" /></label>
-    <label class="btn btn-ph">🖼️ Screenshot<input type="file" accept="image/*" onchange="loadImg(event)" /></label>
-  </div>
 
-  <div class="stage">
-    <div id="tvBox"></div>
-    <div id="photoBox">
-      <div class="photo-controls">
-        <button class="btn" onclick="backLive()">← Live Chart</button>
-        <span>Top:</span><input type="number" id="pTop" step="any" placeholder="1.06960" />
-        <span>Bottom:</span><input type="number" id="pBot" step="any" placeholder="1.06701" />
-        <select id="pDir" class="btn" style="padding:5px;">
-          <option value="sell">Short (Sell)</option>
-          <option value="buy">Long (Buy)</option>
-        </select>
-      </div>
-      <canvas id="cv"></canvas>
-    </div>
-  </div>
-    <div id="sigBar" class="sig">
-    <span id="sigText" style="line-height:1.35;"></span>
-    <button class="btn" onclick="document.getElementById('sigBar').style.display='none'">Close</button>
-  </div>
+<h1>MARKET AI</h1>
+<p>Live charts and AI-assisted market analysis</p>
 
-  <script>
-    let userImg = null;
+<div class="panel">
+<h3>Select market</h3>
 
-    function buildWidget() {
-      document.getElementById('tvBox').innerHTML = '';
-      new TradingView.widget({
-        autosize: true,
-        symbol: document.getElementById('pair').value,
-        interval: "5",
-        timezone: "Africa/Addis_Ababa",
-        theme: "dark",
-        style: "1",
-        locale: "en",
-        toolbar_bg: "#131722",
-        enable_publishing: false,
-        withdateranges: true,
-        hide_side_toolbar: false,
-        allow_symbol_change: true,
-        studies: ["MASimple@tv-basicstudies", "RSI@tv-basicstudies"],
-        container_id: "tvBox"
-      });
-    }
+<select id="market">
+<option value="crypto">Crypto</option>
+<option value="forex">Forex</option>
+<option value="stocks">Stocks</option>
+</select>
 
-    function startChart() {
-      backLive();
-      if (window.TradingView) {
-        buildWidget();
-        return;
-      }
-      const s = document.createElement('script');
-      s.src = 'https://' + 'tradingview.com' + '/tv.js';
-      s.onload = buildWidget;
-      document.head.appendChild(s);
-    }
+<input id="symbol" value="BINANCE:BTCUSDT"
+placeholder="Enter TradingView symbol">
 
-    function backLive() {
-      userImg = null;
-      document.getElementById('photoBox').style.display = 'none';
-      document.getElementById('tvBox').style.display = 'block';
-    }
+<select id="timeframe">
+<option value="1">1 minute</option>
+<option value="5">5 minutes</option>
+<option value="15" selected>15 minutes</option>
+<option value="60">1 hour</option>
+<option value="240">4 hours</option>
+<option value="D">1 day</option>
+<option value="W">1 week</option>
+</select>
 
-    function loadImg(ev) {
-      const f = ev.target.files[0];
-      if (!f) return;
-      document.getElementById('sigBar').style.display = 'none';
-      const r = new FileReader();
-      r.onload = e => {
-        const im = new Image();
-        im.onload = () => {
-          userImg = im;
-          document.getElementById('tvBox').style.display = 'none';
-          document.getElementById('photoBox').style.display = 'block';
-          const cv = document.getElementById('cv');
-          cv.width = im.width;
-          cv.height = im.height;
-          cv.getContext('2d').drawImage(im, 0, 0);
-        };
-        im.src = e.target.result;
-      };
-      r.readAsDataURL(f);
-    }
+<button onclick="loadChart()">Load chart</button>
+</div>
 
-    function analyze() {
-      const bar = document.getElementById('sigBar');
-      const txt = document.getElementById('sigText');
-      bar.style.display = 'flex';
+<div class="panel">
+<h3>Live TradingView Chart</h3>
+<div id="chart"></div>
+</div>
 
-      if (userImg) {
-        const cv = document.getElementById('cv');
-        const ctx = cv.getContext('2d');
-        ctx.drawImage(userImg, 0, 0);
-        const W = cv.width, H = cv.height;
-        const isShort = document.getElementById('pDir').value === 'sell';
-        const hi = parseFloat(document.getElementById('pTop').value);
-        const lo = parseFloat(document.getElementById('pBot').value);
+<div class="panel">
+<h3>Technical Analysis</h3>
+<button onclick="analyze()">Analyze Market</button>
 
-        const boxX = W * 0.50;
-        const boxW = W * 0.16;
-        const entryY = H * 0.46;
-        const slY = isShort ? H * 0.34 : H * 0.58;
-        const tpY = isShort ? H * 0.78 : H * 0.16;
+<p>Trend: <span id="trend">Waiting...</span></p>
+<p>RSI: <span id="rsi">--</span></p>
+<p>MACD: <span id="macd">--</span></p>
+<p>EMA 20: <span id="ema20">--</span></p>
+<p>EMA 50: <span id="ema50">--</span></p>
+<p>Latest price: <span id="price">--</span></p>
 
-        // Supply/Demand Zone
-        ctx.fillStyle = isShort ? 'rgba(239, 83, 80, 0.16)' : 'rgba(8, 153, 129, 0.16)';
-        ctx.fillRect(boxX - boxW * 1.4, slY - 14, boxW * 2.6, 28);
+<div id="signal" class="result">
+Waiting for market data...
+</div>
+<p id="explanation"></p>
+</div>
 
-        // Red Stop-Loss Box
-        ctx.fillStyle = 'rgba(239, 83, 80, 0.28)';
-        ctx.fillRect(boxX, Math.min(entryY, slY), boxW, Math.abs(slY - entryY));
-        ctx.strokeStyle = '#ef5350';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(boxX, Math.min(entryY, slY), boxW, Math.abs(slY - entryY));
+<div class="panel">
+<h3>Chart Screenshot Analyzer</h3>
+<input type="file" id="picture" accept="image/*">
+<button onclick="scanPicture()">Analyze Picture</button>
+<pre id="pictureResult"></pre>
+</div>
 
-        // Teal Take-Profit Box
-        ctx.fillStyle = 'rgba(8, 153, 129, 0.28)';
-        ctx.fillRect(boxX, Math.min(entryY, tpY), boxW, Math.abs(tpY - entryY));
-        ctx.strokeStyle = '#089981';
-        ctx.strokeRect(boxX, Math.min(entryY, tpY), boxW, Math.abs(tpY - entryY));
+<script>
+const API = "http://localhost:8000";
 
-        // Entry Line
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(boxX, entryY);
-        ctx.lineTo(boxX + boxW, entryY);
-        ctx.stroke();
+function loadChart() {
+  const symbol = document.getElementById("symbol").value.trim();
+  const interval = document.getElementById("timeframe").value;
 
-        if (hi && lo && hi > lo) {
-          const span = hi - lo;
-          const entryP = hi - 0.46 * span;
-          const slP = hi - (slY / H) * span;
-          const tpP = hi - (tpY / H) * span;
-          const dec = hi > 100 ? 2 : 5;
-          txt.innerHTML = `<b>${isShort ? 'SHORT' : 'LONG'} Setup:</b> Entry <b>${entryP.toFixed(dec)}</b> | <span style="color:#ef5350;">SL ${slP.toFixed(dec)}</span> | <span style="color:#089981;">TP ${tpP.toFixed(dec)}</span>`;
-        } else {
-          txt.innerHTML = `<b>${isShort ? 'SHORT' : 'LONG'} Box Drawn:</b> <span style="color:#ef5350;">Red = Stop-Loss</span> | <span style="color:#089981;">Teal = Take-Profit (1:2.5)</span>`;
-        }
-      } else {
-        txt.innerHTML = '<b>Live Chart Active:</b> Tap the <b>Long/Short Position</b> icon on the left chart toolbar to place SL & TP boxes directly on live candles.';
-      }
-    }
+  if (!symbol) return;
 
-    startChart();
-  </script>
+  document.getElementById("chart").innerHTML = "";
+
+  new TradingView.widget({
+    autosize: true,
+    symbol: symbol,
+    interval: interval,
+    timezone: "Etc/UTC",
+    theme: "dark",
+    style: "1",
+    locale: "en",
+    enable_publishing: false,
+    allow_symbol_change: true,
+    hide_side_toolbar: false,
+    details: true,
+    studies: ["STD;RSI", "STD;MACD"],
+    container_id: "chart"
+  });
+}
+
+function ema(values, period) {
+  let k = 2 / (period + 1);
+  let result = [];
+  let previous = values[0];
+
+  values.forEach((value, i) => {
+    previous = i === 0
+      ? value
+      : value * k + previous * (1-k);
+    result.push(i < period-1 ? null : previous);
+  });
+
+  return result;
+}
+
+function calculateRSI(values) {
+  if(values.length < 15) return null;
+
+  let gains = 0, losses = 0;
+
+  for(let i=1;i<=14;i++){
+    let change=values[i]-values[i-1];
+    if(change>0) gains+=change;
+    else losses-=change;
+  }
+
+  let avgGain=gains/14;
+  let avgLoss=losses/14;
+
+  for(let i=15;i<values.length;i++){
+    let change=values[i]-values[i-1];
+    avgGain=(avgGain*13+Math.max(change,0))/14;
+    avgLoss=(avgLoss*13+Math.max(-change,0))/14;
+  }
+
+  return avgLoss===0 ? 100 :
+    100-(100/(1+avgGain/avgLoss));
+}
+
+async function analyze() {
+  const symbol = document.getElementById("symbol").value
+    .trim().replace("BINANCE:","");
+
+  const market = document.getElementById("market").value;
+  const timeframe = document.getElementById("timeframe").value;
+
+  const intervals = {
+    "1":"1min","5":"5min","15":"15min",
+    "60":"1h","240":"4h","D":"1day","W":"1week"
+  };
+
+  document.getElementById("signal").textContent =
+    "Analyzing market data...";
+
+  try {
+    const response = await fetch(
+      `${API}/api/series?symbol=${encodeURIComponent(symbol)}`+
+      `&asset=${market}&interval=${intervals[timeframe]}`
+    );
+
+    const data = await response.json();
+
+    if(!response.ok) throw new Error(data.detail);
+
+    const candles = data.candles;
+    const prices = candles.map(c => c.close);
+
+    const e20 = ema(prices,20);
+    const e50 = ema(prices,50);
+    const rsi = calculateRSI(prices);
+
+    const fast = ema(prices,12);
+    const slow = ema(prices,26);
+    const macd = fast.at(-1)-slow.at(-1);
+
+    const price = prices.at(-1);
+    const ema20 = e20.at(-1);
+    const ema50 = e50.at(-1);
+
+    let score = 0;
+    if(price > ema20) score++;
+    if(ema20 > ema50) score++;
+    if(macd > 0) score++;
+    if(rsi !== null && rsi > 50) score++;
+
+    let trend = score >= 3 ? "BULLISH" :
+                score <= 1 ? "BEARISH" : "NEUTRAL";
+
+    document.getElementById("trend").textContent=trend;
+    document.getElementById("trend").className=
+      trend==="BULLISH"?"green":
+      trend==="BEARISH"?"red":"yellow";
+
+    document.getElementById("rsi").textContent=
+      rsi===null?"Insufficient data":rsi.toFixed(2);
+
+    document.getElementById("macd").textContent=macd.toFixed(6);
+    document.getElementById("ema20").textContent=ema20.toFixed(4);
+    document.getElementById("ema50").textContent=ema50.toFixed(4);
+    document.getElementById("price").textContent=price;
+
+    const signal=document.getElementById("signal");
+
+    signal.textContent="Market bias: "+trend;
+    signal.className="result "+
+      (trend==="BULLISH"?"green":
+       trend==="BEARISH"?"red":"yellow");
+
+    document.getElementById("explanation").textContent=
+      ` ${score}/4 momentum checks support this trend. `+
+      `This is a historical technical summary, not a reliable prediction.`;
+
+  } catch(error) {
+    document.getElementById("signal").textContent=
+      "Error: "+error.message;
+  }
+}
+
+async function scanPicture() {
+  const file=document.getElementById("picture").files[0];
+
+  if(!file) {
+    alert("Choose a chart screenshot first.");
+    return;
+  }
+
+  const form=new FormData();
+  form.append("image",file);
+
+  const output=document.getElementById("pictureResult");
+  output.textContent="Analyzing screenshot...";
+
+  try {
+    const response=await fetch(
+      API+"/api/image-analysis",
+      {method:"POST",body:form}
+    );
+
+    const data=await response.json();
+
+    if(!response.ok) throw new Error(data.detail);
+
+    output.textContent=data.analysis;
+
+  } catch(error) {
+    output.textContent="Error: "+error.message;
+  }
+}
+
+loadChart();
+</script>
 </body>
 </html>
